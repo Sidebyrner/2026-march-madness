@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>March Madness 2026 — AI Bracket Analyst</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏀</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, #root { height: 100%; }
+  body { background: #0A0A0F; overflow-x: hidden; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  @font-face {
+    font-family: 'MadnessMono';
+    src: local('JetBrains Mono'), local('SF Mono'), local('Fira Code'), local('Cascadia Code'), local('Consolas'), local('monospace');
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo, useRef } = React;
+
+// ═══════════════════════════════════════════════════════════════
+// LOCALSTORAGE PERSISTENCE LAYER
+// ═══════════════════════════════════════════════════════════════
+const STORAGE_KEY = 'mm2026_bracket_state';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed._version === 2) return parsed;
+    return null;
+  } catch { return null; }
+}
+
+function saveState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, _version: 2, _saved: Date.now() }));
+  } catch {}
+}
+
+function clearState() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BRACKET DATA — 2026 NCAA TOURNAMENT (Selection Sunday 3/15/26)
+// ═══════════════════════════════════════════════════════════════
+const REGIONS = {
+  east: {
+    name: "EAST", accent: "#3B82F6",
+    matchups: [
+      { seed1: 1, team1: "Duke", record1: "32-2", seed2: 16, team2: "Siena", record2: "22-12" },
+      { seed1: 8, team1: "Ohio State", record1: "20-13", seed2: 9, team2: "TCU", record2: "21-12" },
+      { seed1: 5, team1: "St. John's", record1: "28-6", seed2: 12, team2: "Northern Iowa", record2: "23-10" },
+      { seed1: 4, team1: "Kansas", record1: "23-10", seed2: 13, team2: "Cal Baptist", record2: "24-9" },
+      { seed1: 6, team1: "Louisville", record1: "23-10", seed2: 11, team2: "South Florida", record2: "22-11" },
+      { seed1: 3, team1: "Michigan State", record1: "25-7", seed2: 14, team2: "N. Dakota St.", record2: "24-9" },
+      { seed1: 7, team1: "UCLA", record1: "22-11", seed2: 10, team2: "UCF", record2: "23-10" },
+      { seed1: 2, team1: "UConn", record1: "29-5", seed2: 15, team2: "Furman", record2: "22-12" },
+    ],
+  },
+  west: {
+    name: "WEST", accent: "#10B981",
+    matchups: [
+      { seed1: 1, team1: "Arizona", record1: "32-2", seed2: 16, team2: "LIU", record2: "19-14" },
+      { seed1: 8, team1: "Villanova", record1: "20-13", seed2: 9, team2: "Utah State", record2: "26-8" },
+      { seed1: 5, team1: "Wisconsin", record1: "22-10", seed2: 12, team2: "High Point", record2: "28-5" },
+      { seed1: 4, team1: "Arkansas", record1: "26-8", seed2: 13, team2: "Hawaii", record2: "22-11" },
+      { seed1: 6, team1: "BYU", record1: "23-10", seed2: 11, team2: "Texas/NC State", record2: "—" },
+      { seed1: 3, team1: "Gonzaga", record1: "30-3", seed2: 14, team2: "Kennesaw St.", record2: "22-12" },
+      { seed1: 7, team1: "Miami (FL)", record1: "25-8", seed2: 10, team2: "Missouri", record2: "20-12" },
+      { seed1: 2, team1: "Purdue", record1: "27-8", seed2: 15, team2: "Queens", record2: "28-5" },
+    ],
+  },
+  south: {
+    name: "SOUTH", accent: "#F59E0B",
+    matchups: [
+      { seed1: 1, team1: "Florida", record1: "26-7", seed2: 16, team2: "PV A&M/Lehigh", record2: "—" },
+      { seed1: 8, team1: "Clemson", record1: "21-12", seed2: 9, team2: "Iowa", record2: "21-12" },
+      { seed1: 5, team1: "Vanderbilt", record1: "26-8", seed2: 12, team2: "McNeese", record2: "27-6" },
+      { seed1: 4, team1: "Nebraska", record1: "26-6", seed2: 13, team2: "Troy", record2: "26-7" },
+      { seed1: 6, team1: "North Carolina", record1: "24-8", seed2: 11, team2: "VCU", record2: "25-8" },
+      { seed1: 3, team1: "Illinois", record1: "24-8", seed2: 14, team2: "Penn", record2: "22-12" },
+      { seed1: 7, team1: "Saint Mary's", record1: "26-6", seed2: 10, team2: "Texas A&M", record2: "21-12" },
+      { seed1: 2, team1: "Houston", record1: "28-6", seed2: 15, team2: "Idaho", record2: "23-11" },
+    ],
+  },
+  midwest: {
+    name: "MIDWEST", accent: "#EF4444",
+    matchups: [
+      { seed1: 1, team1: "Michigan", record1: "31-3", seed2: 16, team2: "UMBC/Howard", record2: "—" },
+      { seed1: 8, team1: "Georgia", record1: "19-13", seed2: 9, team2: "Saint Louis", record2: "23-10" },
+      { seed1: 5, team1: "Texas Tech", record1: "22-10", seed2: 12, team2: "Akron", record2: "26-7" },
+      { seed1: 4, team1: "Alabama", record1: "23-9", seed2: 13, team2: "Hofstra", record2: "26-7" },
+      { seed1: 6, team1: "Tennessee", record1: "22-11", seed2: 11, team2: "SMU/Miami(OH)", record2: "—" },
+      { seed1: 3, team1: "Virginia", record1: "29-5", seed2: 14, team2: "Wright State", record2: "18-11" },
+      { seed1: 7, team1: "Kentucky", record1: "21-13", seed2: 10, team2: "Santa Clara", record2: "26-8" },
+      { seed1: 2, team1: "Iowa State", record1: "27-7", seed2: 15, team2: "Tennessee St.", record2: "23-9" },
+    ],
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PREDICTIONS ENGINE — Research-backed picks
+// ═══════════════════════════════════════════════════════════════
+const PREDICTIONS = {
+  east: {
+    r64: [
+      { winner: "Duke", confidence: 98, upset: false, factors: "Cameron Boozer (22.7 PPG) is Player of the Year candidate. Injury concerns with Foster/Ngongba, but depth handles Siena easily." },
+      { winner: "Ohio State", confidence: 55, upset: false, factors: "Tight 8/9 matchup. OSU's Big Ten experience and physicality give slight edge over TCU's guard-heavy attack." },
+      { winner: "St. John's", confidence: 80, upset: false, factors: "Rick Pitino's Big East champs have elite guard play. Northern Iowa's MVC title run is impressive but outmatched talent-wise." },
+      { winner: "Kansas", confidence: 85, upset: false, factors: "Bill Self's tournament pedigree, 8 Quad 1 wins, and elite defense makes this a clear Kansas win." },
+      { winner: "Louisville", confidence: 68, upset: false, factors: "Louisville back in tourney for consecutive years. South Florida brings AAC grit but Cards' talent prevails." },
+      { winner: "Michigan State", confidence: 90, upset: false, factors: "Tom Izzo in March. KenPom title contender status makes this a mismatch vs. North Dakota State." },
+      { winner: "UCF", confidence: 52, upset: true, factors: "\u26A1 BRACKET BREAKER: UCF's 40th-ranked KenPom offense, senior guard duo (Fulks/Kugel), and Big 12 battle-testing gives them edge over inconsistent UCLA." },
+      { winner: "UConn", confidence: 93, upset: false, factors: "Dan Hurley's squad: 11th in KenPom defense, 28th in offense. Two-time champ pedigree is too much for Furman." },
+    ],
+    r32: [
+      { winner: "Duke", confidence: 78, upset: false, factors: "Duke's depth handles Ohio State. Boozer dominates in paint." },
+      { winner: "Kansas", confidence: 58, upset: false, factors: "A coin-flip classic. Self's defense vs. Pitino's guards. Experience edge goes to Kansas." },
+      { winner: "Michigan State", confidence: 65, upset: false, factors: "Izzo's tournament magic continues. Louisville can't match MSU's frontcourt." },
+      { winner: "UConn", confidence: 72, upset: false, factors: "UCF's run ends here. UConn's defense stifles the Knights' offensive attack." },
+    ],
+    s16: [
+      { winner: "Duke", confidence: 62, upset: false, factors: "Duke's talent edge prevails, but Kansas pushes them to the limit." },
+      { winner: "UConn", confidence: 55, upset: false, factors: "Epic Elite Eight preview. Hurley vs. Izzo. UConn's defensive ceiling wins a rock fight." },
+    ],
+    e8: [{ winner: "Duke", confidence: 54, upset: false, factors: "The most anticipated Elite Eight matchup. Boozer vs. UConn's defense decides it. Duke in a classic." }],
+  },
+  west: {
+    r64: [
+      { winner: "Arizona", confidence: 97, upset: false, factors: "Big 12 reg. season + tournament champs at full strength. LIU has no path here." },
+      { winner: "Utah State", confidence: 53, upset: true, factors: "\u26A1 BRACKET BREAKER: Utah State's 28th KenPom offense and Mountain West toughness takes down Villanova in a true toss-up." },
+      { winner: "Wisconsin", confidence: 72, upset: false, factors: "Big Ten physicality and strong coaching carries Wisconsin past High Point's hot shooting." },
+      { winner: "Arkansas", confidence: 82, upset: false, factors: "SEC Tournament finalist Arkansas is peaking at the right time. Hawaii's travel fatigue hurts." },
+      { winner: "BYU", confidence: 60, upset: false, factors: "BYU's offense is elite but missing Richie Saunders hurts. Play-in winner could make this interesting." },
+      { winner: "Gonzaga", confidence: 88, upset: false, factors: "WCC champs have tournament experience in abundance. Kennesaw State is making debut and overmatched." },
+      { winner: "Missouri", confidence: 51, upset: true, factors: "\u26A1 BRACKET BREAKER: Playing in St. Louis gives Missouri effective home court. Miami (FL)'s inconsistency in Big 12 play is concerning." },
+      { winner: "Purdue", confidence: 92, upset: false, factors: "Big Ten tourney champs riding momentum. Queens making tournament debut\u2014massive experience gap." },
+    ],
+    r32: [
+      { winner: "Arizona", confidence: 82, upset: false, factors: "Arizona's complete roster overwhelms Utah State's upset bid." },
+      { winner: "Arkansas", confidence: 60, upset: false, factors: "Arkansas' SEC pedigree and momentum carries them past Wisconsin." },
+      { winner: "Gonzaga", confidence: 70, upset: false, factors: "Gonzaga's elite offense (29th KenPom) too much for BYU without Saunders." },
+      { winner: "Purdue", confidence: 75, upset: false, factors: "Purdue's Big Ten title momentum rolls past Missouri's Cinderella run." },
+    ],
+    s16: [
+      { winner: "Arizona", confidence: 65, upset: false, factors: "Arizona's two-way dominance prevails. Arkansas' run ends against the Wildcats' depth." },
+      { winner: "Purdue", confidence: 52, upset: false, factors: "A razor-thin matchup. Purdue's size advantage and Big Ten championship form squeaks past Gonzaga." },
+    ],
+    e8: [{ winner: "Arizona", confidence: 60, upset: false, factors: "Arizona's complete roster and Big 12 battle-testing wins the West. Purdue fights valiantly." }],
+  },
+  south: {
+    r64: [
+      { winner: "Florida", confidence: 95, upset: false, factors: "Defending champs have top-10 KenPom offense AND defense. First Four winner has no chance." },
+      { winner: "Iowa", confidence: 52, upset: false, factors: "Coinflip. Iowa's offensive firepower slightly edges Clemson's ACC grind-it-out style." },
+      { winner: "Vanderbilt", confidence: 68, upset: false, factors: "SEC Tournament champs (beat Florida!) are peaking. McNeese is dangerous but Vandy's momentum is real." },
+      { winner: "Nebraska", confidence: 78, upset: false, factors: "Nebraska looking for first-ever tourney win and has a great draw. Troy can't match Husker depth." },
+      { winner: "VCU", confidence: 55, upset: true, factors: "\u26A1 BRACKET BREAKER: UNC lost star Caleb Wilson for the season. VCU's Rams have March pedigree and face a depleted Tar Heel squad." },
+      { winner: "Illinois", confidence: 82, upset: false, factors: "2nd-ranked KenPom offense with freshman stud Keaton Wagler. Penn's TJ Power (44 pts in Ivy final) keeps it interesting but Illinois' depth wins." },
+      { winner: "Texas A&M", confidence: 52, upset: false, factors: "Slight edge to TAMU's SEC experience over Saint Mary's. Both play grinding, defensive styles." },
+      { winner: "Houston", confidence: 92, upset: false, factors: "5th overall seed disguised as a 2. Elite defense + Kingston Flemmings (potential top-5 NBA pick). Idaho's miracle run ends." },
+    ],
+    r32: [
+      { winner: "Florida", confidence: 75, upset: false, factors: "Florida's best frontcourt in the nation handles Iowa's offensive barrage." },
+      { winner: "Nebraska", confidence: 55, upset: false, factors: "Nebraska's defense contains Vanderbilt's hot streak. History-making run continues." },
+      { winner: "Illinois", confidence: 65, upset: false, factors: "Illinois' offense is too explosive for VCU's defense-first approach." },
+      { winner: "Houston", confidence: 80, upset: false, factors: "Houston's defense smothers Texas A&M. Cougars look like the class of the South." },
+    ],
+    s16: [
+      { winner: "Florida", confidence: 58, upset: false, factors: "Nebraska's dream season ends against the defending champs' frontcourt." },
+      { winner: "Houston", confidence: 55, upset: false, factors: "The region's true final. Houston's defense vs. Illinois' offense. Cougars' home-state advantage (Houston E8 site) is decisive." },
+    ],
+    e8: [{ winner: "Houston", confidence: 52, upset: true, factors: "\u26A1 BRACKET BREAKER: Houston effectively plays a home game at the Elite Eight in Houston. They topple defending champ Florida in a defensive battle. Flemmings goes off." }],
+  },
+  midwest: {
+    r64: [
+      { winner: "Michigan", confidence: 94, upset: false, factors: "3rd overall seed with Yaxel Lendeborg. First Four winner is overmatched despite UMBC's 2018 magic vibes." },
+      { winner: "Saint Louis", confidence: 53, upset: false, factors: "Saint Louis' A-10 championship and local-ish crowd gives edge over Georgia's inconsistent SEC run." },
+      { winner: "Akron", confidence: 52, upset: true, factors: "\u26A1 BRACKET BREAKER: Texas Tech has multiple injuries to star players. Akron is on a massive win streak and matches up perfectly with a depleted Red Raiders squad." },
+      { winner: "Alabama", confidence: 78, upset: false, factors: "Top-3 KenPom offense led by LaBaron Philo. Hofstra's CAA title is impressive but talent gap is massive." },
+      { winner: "Tennessee", confidence: 62, upset: false, factors: "Vols' defense holds, but barely. SMU's Boopie Miller makes it very interesting with elite offensive production." },
+      { winner: "Virginia", confidence: 85, upset: false, factors: "Virginia's 29-5 record and packline defense is elite. Wright State's youth (freshmen-led) isn't ready." },
+      { winner: "Santa Clara", confidence: 51, upset: true, factors: "\u26A1 BRACKET BREAKER: Santa Clara's offense ranks ahead of every team in bottom half except Iowa State. WCC experience vs. Gonzaga/SMC. Kentucky at 21-13 is vulnerable." },
+      { winner: "Iowa State", confidence: 90, upset: false, factors: "Big 12 contender with 21st KenPom offense. Tennessee State making third-ever appearance, first since '94." },
+    ],
+    r32: [
+      { winner: "Michigan", confidence: 72, upset: false, factors: "Michigan handles Saint Louis. Lendeborg and Michigan's defense dominate." },
+      { winner: "Alabama", confidence: 58, upset: false, factors: "Bama's offense is too explosive for Akron to sustain their upset momentum." },
+      { winner: "Virginia", confidence: 62, upset: false, factors: "Virginia's packline defense grinds down Tennessee in a low-scoring affair." },
+      { winner: "Iowa State", confidence: 68, upset: false, factors: "Iowa State's guard play overwhelms Santa Clara's WCC-tested offense." },
+    ],
+    s16: [
+      { winner: "Michigan", confidence: 58, upset: false, factors: "Michigan's defense (immovable object) vs. Alabama's offense (unstoppable force). Wolverines' defense prevails." },
+      { winner: "Iowa State", confidence: 55, upset: false, factors: "Iowa State's offensive balance and Big 12 experience gives them edge over Virginia's low-scoring approach." },
+    ],
+    e8: [{ winner: "Michigan", confidence: 56, upset: false, factors: "Michigan's complete game wins. Missing L.J. Cason hurts but depth carries them to Indy." }],
+  },
+};
+
+const FINAL_FOUR = {
+  semi1: { team1: "Duke", team2: "Arizona", winner: "Duke", confidence: 54, factors: "Boozer vs. Arizona's depth. Scheyer's game plan neutralizes Wildcats' pace. Duke survives." },
+  semi2: { team1: "Houston", team2: "Michigan", winner: "Michigan", confidence: 52, factors: "Michigan's elite defense contains Flemmings. Lendeborg's clutch scoring is the difference in OT." },
+  championship: { team1: "Duke", team2: "Michigan", winner: "Michigan", confidence: 51, factors: "The Big Ten finally breaks through. Michigan's defense suffocates Duke in a title-game classic. Lendeborg earns MOP." },
+};
+
+const roundLabels = { r64: "Round of 64", r32: "Round of 32", s16: "Sweet 16", e8: "Elite Eight" };
+
+// ═══════════════════════════════════════════════════════════════
+// SUB-COMPONENTS
+// ═══════════════════════════════════════════════════════════════
+function MatchupCard({ matchup, prediction, result, accent, onShowDetail }) {
+  const m = matchup, p = prediction;
+  return (
+    <div onClick={onShowDetail} style={{
+      display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: "12px",
+      padding: "14px 16px",
+      background: p.upset ? "rgba(239,68,68,0.03)" : "rgba(255,255,255,0.02)",
+      border: `1px solid ${result ? (result === p.winner ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)") : p.upset ? "rgba(239,68,68,0.12)" : "rgba(255,255,255,0.04)"}`,
+      borderRadius: "8px", cursor: "pointer", transition: "all 0.2s",
+    }}>
+      <div>
+        <div style={{ fontSize: "14px", fontWeight: p.winner === m.team1 ? 800 : 500, color: p.winner === m.team1 ? "#fff" : "#6B7280" }}>
+          <span style={{ fontSize: "10px", color: accent, marginRight: "6px", fontWeight: 700 }}>{m.seed1}</span>{m.team1}
+        </div>
+        <div style={{ fontSize: "10px", color: "#4B5563", marginTop: "2px" }}>{m.record1}</div>
+      </div>
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: "16px", fontWeight: 900, color: p.confidence >= 70 ? "#10B981" : p.confidence >= 50 ? "#F59E0B" : "#EF4444" }}>{p.confidence}%</div>
+        <div style={{ fontSize: "8px", color: "#4B5563", letterSpacing: "1px" }}>{p.upset ? "\u26A1UPSET" : "CONF."}</div>
+      </div>
+      <div style={{ textAlign: "right" }}>
+        <div style={{ fontSize: "14px", fontWeight: p.winner === m.team2 ? 800 : 500, color: p.winner === m.team2 ? "#fff" : "#6B7280" }}>
+          {m.team2}<span style={{ fontSize: "10px", color: accent, marginLeft: "6px", fontWeight: 700 }}>{m.seed2}</span>
+        </div>
+        <div style={{ fontSize: "10px", color: "#4B5563", marginTop: "2px" }}>{m.record2}</div>
+      </div>
+    </div>
+  );
+}
+
+function PredictionRoundCard({ pred, accent, round, gameNum, onShowDetail }) {
+  return (
+    <div onClick={onShowDetail} style={{
+      display: "flex", alignItems: "center", gap: "14px", padding: "14px 16px",
+      background: pred.upset ? "rgba(239,68,68,0.03)" : "rgba(255,255,255,0.02)",
+      border: `1px solid ${pred.upset ? "rgba(239,68,68,0.12)" : "rgba(255,255,255,0.04)"}`,
+      borderRadius: "8px", cursor: "pointer", transition: "all 0.2s",
+    }}>
+      <div style={{ minWidth: "48px", textAlign: "center", fontSize: "18px", fontWeight: 900, color: pred.confidence >= 70 ? "#10B981" : pred.confidence >= 50 ? "#F59E0B" : "#EF4444" }}>{pred.confidence}%</div>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: "10px", color: "#4B5563", letterSpacing: "1px", marginBottom: "2px" }}>{round} \u2014 GAME {gameNum}</div>
+        <div style={{ fontSize: "15px", fontWeight: 800, color: "#fff" }}>{pred.upset && <span style={{ color: "#EF4444", marginRight: "6px" }}>\u26A1</span>}{pred.winner}</div>
+        <div style={{ fontSize: "11px", color: "#6B7280", marginTop: "4px", lineHeight: 1.4 }}>{pred.factors.substring(0, 120)}...</div>
+      </div>
+      <div style={{ fontSize: "10px", color: "#4B5563" }}>\u2192</div>
+    </div>
+  );
+}
+
+function ResultButton({ label, selected, onClick, accent }) {
+  return (
+    <button onClick={onClick} style={{
+      flex: 1, padding: "10px", fontSize: "12px", fontWeight: selected ? 800 : 500,
+      fontFamily: "'JetBrains Mono', 'SF Mono', monospace",
+      border: `1px solid ${selected ? accent : "rgba(255,255,255,0.08)"}`,
+      borderRadius: "6px", background: selected ? `${accent}15` : "rgba(255,255,255,0.02)",
+      color: selected ? "#fff" : "#6B7280", cursor: "pointer", transition: "all 0.15s",
+    }}>{label}</button>
+  );
+}
+
+function SaveIndicator({ lastSaved }) {
+  if (!lastSaved) return null;
+  const ago = Math.round((Date.now() - lastSaved) / 1000);
+  const text = ago < 5 ? "just now" : ago < 60 ? `${ago}s ago` : `${Math.round(ago / 60)}m ago`;
+  return (
+    <div style={{
+      position: "fixed", bottom: "16px", right: "16px", zIndex: 200,
+      display: "flex", alignItems: "center", gap: "6px",
+      background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.2)",
+      borderRadius: "20px", padding: "6px 14px", fontSize: "10px",
+      color: "#10B981", letterSpacing: "1px", fontFamily: "'JetBrains Mono', monospace",
+      animation: "fadeIn 0.3s ease",
+    }}>
+      <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#10B981" }} />
+      SAVED {text}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAIN APPLICATION
+// ═══════════════════════════════════════════════════════════════
+function MarchMadnessApp() {
+  const saved = useRef(loadState());
+
+  const [activeRegion, setActiveRegion] = useState(saved.current?.activeRegion || "east");
+  const [activeView, setActiveView] = useState(saved.current?.activeView || "bracket");
+  const [activeRound, setActiveRound] = useState(saved.current?.activeRound || "r64");
+  const [results, setResults] = useState(saved.current?.results || {});
+  const [showDetail, setShowDetail] = useState(null);
+  const [animateIn, setAnimateIn] = useState(false);
+  const [bracketBreakersOpen, setBracketBreakersOpen] = useState(false);
+  const [performanceOpen, setPerformanceOpen] = useState(false);
+  const [lastSaved, setLastSaved] = useState(saved.current?._saved || null);
+  const [showSaveToast, setShowSaveToast] = useState(false);
+
+  // Animate on mount
+  useEffect(() => { setTimeout(() => setAnimateIn(true), 100); }, []);
+
+  // Auto-save on every state change
+  useEffect(() => {
+    const state = { activeRegion, activeView, activeRound, results };
+    saveState(state);
+    setLastSaved(Date.now());
+    setShowSaveToast(true);
+    const t = setTimeout(() => setShowSaveToast(false), 3000);
+    return () => clearTimeout(t);
+  }, [activeRegion, activeView, activeRound, results]);
+
+  const regionData = REGIONS[activeRegion];
+  const regionPreds = PREDICTIONS[activeRegion];
+
+  const handleResult = useCallback((region, round, gameIndex, winner) => {
+    setResults(prev => ({ ...prev, [`${region}-${round}-${gameIndex}`]: winner }));
+  }, []);
+
+  const getResult = (region, round, gameIndex) => results[`${region}-${round}-${gameIndex}`];
+
+  const handleClearResults = () => {
+    if (window.confirm("Clear all entered results and reset your bracket? This cannot be undone.")) {
+      setResults({});
+      clearState();
+    }
+  };
+
+  const correctPicks = useMemo(() => {
+    let correct = 0, total = 0;
+    Object.entries(results).forEach(([key, actual]) => {
+      const [region, round, idx] = key.split("-");
+      const pred = PREDICTIONS[region]?.[round]?.[parseInt(idx)];
+      if (pred) { total++; if (pred.winner === actual) correct++; }
+    });
+    return { correct, total };
+  }, [results]);
+
+  const bracketBreakers = useMemo(() => {
+    const upsets = [];
+    Object.entries(PREDICTIONS).forEach(([region, rounds]) => {
+      Object.entries(rounds).forEach(([round, games]) => {
+        games.forEach((g, i) => { if (g.upset) upsets.push({ ...g, region, round, index: i }); });
+      });
+    });
+    return upsets;
+  }, []);
+
+  const font = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
+
+  return (
+    <div style={{
+      minHeight: "100vh", background: "#0A0A0F", color: "#E8E6E3",
+      fontFamily: font, position: "relative", overflow: "hidden",
+    }}>
+      {/* BG grid */}
+      <div style={{ position: "fixed", inset: 0, zIndex: 0, opacity: 0.03,
+        backgroundImage: "linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)",
+        backgroundSize: "40px 40px",
+      }} />
+      {/* Gradient orb */}
+      <div style={{ position: "fixed", top: "-200px", right: "-200px", width: "600px", height: "600px",
+        background: "radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%)", zIndex: 0,
+      }} />
+
+      <div style={{ position: "relative", zIndex: 1, maxWidth: "1400px", margin: "0 auto", padding: "20px" }}>
+
+        {/* ─── HEADER ─── */}
+        <header style={{
+          textAlign: "center", padding: "32px 0 24px",
+          opacity: animateIn ? 1 : 0, transform: animateIn ? "translateY(0)" : "translateY(-20px)",
+          transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+        }}>
+          <div style={{
+            display: "inline-flex", alignItems: "center", gap: "8px",
+            background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)",
+            borderRadius: "20px", padding: "4px 14px", fontSize: "11px",
+            color: "#EF4444", letterSpacing: "2px", textTransform: "uppercase",
+            marginBottom: "16px", fontWeight: 600,
+          }}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#EF4444", animation: "pulse 2s infinite" }} />
+            LIVE — TOURNAMENT STARTS MAR 17
+          </div>
+          <h1 style={{
+            fontSize: "clamp(28px, 5vw, 48px)", fontWeight: 900, letterSpacing: "-2px", lineHeight: 1,
+            margin: "0 0 8px",
+            background: "linear-gradient(135deg, #fff 0%, #9CA3AF 100%)",
+            WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+          }}>MARCH MADNESS 2026</h1>
+          <p style={{ fontSize: "13px", color: "#6B7280", letterSpacing: "3px", textTransform: "uppercase", margin: 0 }}>
+            AI BRACKET ANALYST — POWERED BY CLAUDE OPUS 4.6
+          </p>
+        </header>
+
+        {/* ─── NAV ─── */}
+        <nav style={{
+          display: "flex", justifyContent: "center", gap: "4px", marginBottom: "24px", flexWrap: "wrap",
+          opacity: animateIn ? 1 : 0, transform: animateIn ? "translateY(0)" : "translateY(10px)",
+          transition: "all 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s",
+        }}>
+          {[
+            { id: "bracket", label: "BRACKET" },
+            { id: "predictions", label: "PREDICTIONS" },
+            { id: "results", label: "RESULTS INPUT" },
+            { id: "finalfour", label: "FINAL FOUR" },
+          ].map(tab => (
+            <button key={tab.id} onClick={() => setActiveView(tab.id)} style={{
+              padding: "8px 20px", fontSize: "11px", letterSpacing: "2px", fontWeight: 700,
+              fontFamily: font,
+              border: activeView === tab.id ? "1px solid rgba(255,255,255,0.3)" : "1px solid rgba(255,255,255,0.06)",
+              borderRadius: "6px",
+              background: activeView === tab.id ? "rgba(255,255,255,0.08)" : "transparent",
+              color: activeView === tab.id ? "#fff" : "#6B7280", cursor: "pointer", transition: "all 0.2s",
+            }}>{tab.label}</button>
+          ))}
+        </nav>
+
+        {/* ─── STATS ROW ─── */}
+        <div style={{
+          display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px",
+          marginBottom: "24px", opacity: animateIn ? 1 : 0,
+          transition: "all 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.3s",
+        }}>
+          {[
+            { label: "CHAMPION PICK", value: "MICHIGAN", sub: "51% confidence" },
+            { label: "BRACKET BREAKERS", value: `${bracketBreakers.length}`, sub: "upset alerts" },
+            { label: "PICK ACCURACY", value: correctPicks.total > 0 ? `${Math.round((correctPicks.correct / correctPicks.total) * 100)}%` : "\u2014", sub: `${correctPicks.correct}/${correctPicks.total} correct` },
+            { label: "RESULTS ENTERED", value: `${Object.keys(results).length}`, sub: "games recorded" },
+          ].map((stat, i) => (
+            <div key={i} style={{
+              background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)",
+              borderRadius: "8px", padding: "16px", textAlign: "center",
+            }}>
+              <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "2px", marginBottom: "6px" }}>{stat.label}</div>
+              <div style={{ fontSize: "22px", fontWeight: 900, color: "#fff", letterSpacing: "-1px" }}>{stat.value}</div>
+              <div style={{ fontSize: "10px", color: "#4B5563", marginTop: "2px" }}>{stat.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* ─── REGION SELECTOR ─── */}
+        {(activeView === "bracket" || activeView === "predictions" || activeView === "results") && (
+          <div style={{ display: "flex", gap: "6px", marginBottom: "20px", justifyContent: "center", flexWrap: "wrap" }}>
+            {Object.entries(REGIONS).map(([key, region]) => (
+              <button key={key} onClick={() => setActiveRegion(key)} style={{
+                padding: "8px 20px", fontSize: "11px", letterSpacing: "2px", fontWeight: 700,
+                fontFamily: font,
+                border: `1px solid ${activeRegion === key ? region.accent : "rgba(255,255,255,0.06)"}`,
+                borderRadius: "6px",
+                background: activeRegion === key ? `${region.accent}15` : "transparent",
+                color: activeRegion === key ? region.accent : "#6B7280",
+                cursor: "pointer", transition: "all 0.2s",
+              }}>{region.name}</button>
+            ))}
+          </div>
+        )}
+
+        {/* ═══════════ BRACKET VIEW ═══════════ */}
+        {activeView === "bracket" && (
+          <div>
+            <div style={{ display: "flex", gap: "6px", marginBottom: "16px", justifyContent: "center" }}>
+              {Object.entries(roundLabels).map(([key, label]) => (
+                <button key={key} onClick={() => setActiveRound(key)} style={{
+                  padding: "6px 14px", fontSize: "10px", letterSpacing: "1.5px", fontWeight: 600,
+                  fontFamily: font,
+                  border: activeRound === key ? `1px solid ${regionData.accent}` : "1px solid rgba(255,255,255,0.04)",
+                  borderRadius: "4px",
+                  background: activeRound === key ? `${regionData.accent}10` : "transparent",
+                  color: activeRound === key ? regionData.accent : "#4B5563",
+                  cursor: "pointer", transition: "all 0.2s",
+                }}>{label}</button>
+              ))}
+            </div>
+            <div style={{ display: "grid", gap: "10px" }}>
+              {activeRound === "r64" && regionData.matchups.map((m, i) => (
+                <MatchupCard key={i} matchup={m} prediction={regionPreds.r64[i]} result={getResult(activeRegion, "r64", i)} accent={regionData.accent} onShowDetail={() => setShowDetail(regionPreds.r64[i])} />
+              ))}
+              {activeRound === "r32" && regionPreds.r32.map((pred, i) => (
+                <PredictionRoundCard key={i} pred={pred} accent={regionData.accent} round="Round of 32" gameNum={i + 1} onShowDetail={() => setShowDetail(pred)} />
+              ))}
+              {activeRound === "s16" && regionPreds.s16.map((pred, i) => (
+                <PredictionRoundCard key={i} pred={pred} accent={regionData.accent} round="Sweet 16" gameNum={i + 1} onShowDetail={() => setShowDetail(pred)} />
+              ))}
+              {activeRound === "e8" && regionPreds.e8.map((pred, i) => (
+                <PredictionRoundCard key={i} pred={pred} accent={regionData.accent} round="Elite Eight" gameNum={i + 1} onShowDetail={() => setShowDetail(pred)} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ═══════════ PREDICTIONS VIEW ═══════════ */}
+        {activeView === "predictions" && (
+          <div>
+            <h2 style={{ fontSize: "14px", letterSpacing: "2px", color: regionData.accent, marginBottom: "16px", textTransform: "uppercase" }}>
+              {regionData.name} Region — Full Prediction Path
+            </h2>
+            {Object.entries(regionPreds).map(([round, games]) => (
+              <div key={round} style={{ marginBottom: "20px" }}>
+                <h3 style={{ fontSize: "11px", letterSpacing: "2px", color: "#6B7280", borderBottom: "1px solid rgba(255,255,255,0.06)", paddingBottom: "8px", marginBottom: "10px" }}>
+                  {roundLabels[round]}
+                </h3>
+                <div style={{ display: "grid", gap: "8px" }}>
+                  {games.map((pred, i) => (
+                    <div key={i} onClick={() => setShowDetail(pred)} style={{
+                      display: "flex", alignItems: "center", gap: "12px", padding: "12px 16px",
+                      background: pred.upset ? "rgba(239,68,68,0.04)" : "rgba(255,255,255,0.02)",
+                      border: `1px solid ${pred.upset ? "rgba(239,68,68,0.15)" : "rgba(255,255,255,0.04)"}`,
+                      borderRadius: "6px", cursor: "pointer", transition: "all 0.2s",
+                    }}>
+                      <div style={{ minWidth: "48px", textAlign: "center", fontSize: "18px", fontWeight: 900,
+                        color: pred.confidence >= 70 ? "#10B981" : pred.confidence >= 50 ? "#F59E0B" : "#EF4444",
+                      }}>{pred.confidence}%</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: "14px", fontWeight: 700, color: "#fff" }}>
+                          {pred.upset && <span style={{ color: "#EF4444", marginRight: "6px" }}>\u26A1</span>}{pred.winner}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#6B7280", marginTop: "2px", lineHeight: 1.4 }}>{pred.factors.substring(0, 100)}...</div>
+                      </div>
+                      <div style={{ fontSize: "10px", color: "#4B5563" }}>\u2192</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ═══════════ RESULTS INPUT ═══════════ */}
+        {activeView === "results" && (
+          <div>
+            <div style={{
+              background: "rgba(59,130,246,0.06)", border: "1px solid rgba(59,130,246,0.15)",
+              borderRadius: "8px", padding: "16px", marginBottom: "16px",
+              fontSize: "12px", color: "#9CA3AF", lineHeight: 1.6,
+            }}>
+              Click on the winning team to record results. Your picks auto-save to localStorage and persist between sessions. The system tracks prediction accuracy in real time.
+            </div>
+            {Object.keys(results).length > 0 && (
+              <div style={{ textAlign: "right", marginBottom: "12px" }}>
+                <button onClick={handleClearResults} style={{
+                  padding: "6px 14px", fontSize: "10px", letterSpacing: "1px",
+                  fontFamily: font, fontWeight: 600,
+                  background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)",
+                  borderRadius: "4px", color: "#EF4444", cursor: "pointer",
+                }}>CLEAR ALL RESULTS</button>
+              </div>
+            )}
+            <h3 style={{ fontSize: "11px", letterSpacing: "2px", color: "#6B7280", marginBottom: "12px" }}>
+              {regionData.name} REGION — ROUND OF 64
+            </h3>
+            <div style={{ display: "grid", gap: "8px" }}>
+              {regionData.matchups.map((m, i) => {
+                const result = getResult(activeRegion, "r64", i);
+                const pred = regionPreds.r64[i];
+                const isCorrect = result && result === pred.winner;
+                return (
+                  <div key={i} style={{
+                    background: "rgba(255,255,255,0.02)",
+                    border: `1px solid ${result ? (isCorrect ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)") : "rgba(255,255,255,0.06)"}`,
+                    borderRadius: "8px", padding: "12px",
+                  }}>
+                    <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+                      <ResultButton label={`(${m.seed1}) ${m.team1}`} selected={result === m.team1} onClick={() => handleResult(activeRegion, "r64", i, m.team1)} accent={regionData.accent} />
+                      <div style={{ display: "flex", alignItems: "center", fontSize: "10px", color: "#4B5563" }}>VS</div>
+                      <ResultButton label={`(${m.seed2}) ${m.team2}`} selected={result === m.team2} onClick={() => handleResult(activeRegion, "r64", i, m.team2)} accent={regionData.accent} />
+                    </div>
+                    {result && (
+                      <div style={{ fontSize: "10px", color: isCorrect ? "#10B981" : "#EF4444", display: "flex", alignItems: "center", gap: "4px" }}>
+                        {isCorrect ? "\u2713 Prediction correct" : `\u2717 Predicted ${pred.winner}`}
+                        <span style={{ color: "#4B5563", marginLeft: "8px" }}>({pred.confidence}% confidence)</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ═══════════ FINAL FOUR ═══════════ */}
+        {activeView === "finalfour" && (
+          <div>
+            <div style={{ textAlign: "center", marginBottom: "24px" }}>
+              <div style={{ fontSize: "11px", letterSpacing: "3px", color: "#6B7280", marginBottom: "8px" }}>LUCAS OIL STADIUM — INDIANAPOLIS</div>
+              <h2 style={{ fontSize: "28px", fontWeight: 900, letterSpacing: "-1px", margin: 0, color: "#fff" }}>FINAL FOUR</h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "16px", maxWidth: "600px", margin: "0 auto" }}>
+              {/* Semi 1 */}
+              <div style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", padding: "20px" }}>
+                <div style={{ fontSize: "10px", letterSpacing: "2px", color: "#6B7280", marginBottom: "12px" }}>SEMIFINAL 1 — APRIL 4</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                  <div>
+                    <span style={{ fontSize: "10px", color: REGIONS.east.accent, marginRight: "8px" }}>EAST</span>
+                    <span style={{ fontSize: "18px", fontWeight: 900, color: FINAL_FOUR.semi1.winner === FINAL_FOUR.semi1.team1 ? "#fff" : "#4B5563" }}>{FINAL_FOUR.semi1.team1}</span>
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#4B5563", fontWeight: 700 }}>VS</div>
+                  <div>
+                    <span style={{ fontSize: "18px", fontWeight: 900, color: FINAL_FOUR.semi1.winner === FINAL_FOUR.semi1.team2 ? "#fff" : "#4B5563" }}>{FINAL_FOUR.semi1.team2}</span>
+                    <span style={{ fontSize: "10px", color: REGIONS.west.accent, marginLeft: "8px" }}>WEST</span>
+                  </div>
+                </div>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: "12px", fontWeight: 700, color: "#10B981" }}>\u2192 {FINAL_FOUR.semi1.winner} ({FINAL_FOUR.semi1.confidence}%)</div>
+                  <div style={{ fontSize: "11px", color: "#6B7280", marginTop: "6px", lineHeight: 1.5 }}>{FINAL_FOUR.semi1.factors}</div>
+                </div>
+              </div>
+              {/* Semi 2 */}
+              <div style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", padding: "20px" }}>
+                <div style={{ fontSize: "10px", letterSpacing: "2px", color: "#6B7280", marginBottom: "12px" }}>SEMIFINAL 2 — APRIL 4</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                  <div>
+                    <span style={{ fontSize: "10px", color: REGIONS.south.accent, marginRight: "8px" }}>SOUTH</span>
+                    <span style={{ fontSize: "18px", fontWeight: 900, color: FINAL_FOUR.semi2.winner === FINAL_FOUR.semi2.team1 ? "#fff" : "#4B5563" }}>{FINAL_FOUR.semi2.team1}</span>
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#4B5563", fontWeight: 700 }}>VS</div>
+                  <div>
+                    <span style={{ fontSize: "18px", fontWeight: 900, color: FINAL_FOUR.semi2.winner === FINAL_FOUR.semi2.team2 ? "#fff" : "#4B5563" }}>{FINAL_FOUR.semi2.team2}</span>
+                    <span style={{ fontSize: "10px", color: REGIONS.midwest.accent, marginLeft: "8px" }}>MIDWEST</span>
+                  </div>
+                </div>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: "12px", fontWeight: 700, color: "#10B981" }}>\u2192 {FINAL_FOUR.semi2.winner} ({FINAL_FOUR.semi2.confidence}%)</div>
+                  <div style={{ fontSize: "11px", color: "#6B7280", marginTop: "6px", lineHeight: 1.5 }}>{FINAL_FOUR.semi2.factors}</div>
+                </div>
+              </div>
+              {/* Championship */}
+              <div style={{
+                background: "linear-gradient(135deg, rgba(234,179,8,0.06), rgba(239,68,68,0.04))",
+                border: "1px solid rgba(234,179,8,0.2)", borderRadius: "10px", padding: "24px",
+              }}>
+                <div style={{ fontSize: "10px", letterSpacing: "3px", color: "#EAB308", marginBottom: "12px", textAlign: "center" }}>
+                  \uD83C\uDFC6 NATIONAL CHAMPIONSHIP — APRIL 6
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                  <div style={{ textAlign: "center", flex: 1 }}>
+                    <div style={{ fontSize: "24px", fontWeight: 900, color: FINAL_FOUR.championship.winner === FINAL_FOUR.championship.team1 ? "#fff" : "#4B5563" }}>{FINAL_FOUR.championship.team1}</div>
+                  </div>
+                  <div style={{ fontSize: "14px", color: "#EAB308", fontWeight: 900, padding: "0 16px" }}>VS</div>
+                  <div style={{ textAlign: "center", flex: 1 }}>
+                    <div style={{ fontSize: "24px", fontWeight: 900, color: FINAL_FOUR.championship.winner === FINAL_FOUR.championship.team2 ? "#fff" : "#4B5563" }}>{FINAL_FOUR.championship.team2}</div>
+                  </div>
+                </div>
+                <div style={{ textAlign: "center", padding: "16px", background: "rgba(0,0,0,0.3)", borderRadius: "8px" }}>
+                  <div style={{ fontSize: "10px", letterSpacing: "2px", color: "#EAB308", marginBottom: "6px" }}>PREDICTED CHAMPION</div>
+                  <div style={{ fontSize: "32px", fontWeight: 900, color: "#fff", letterSpacing: "-1px" }}>{FINAL_FOUR.championship.winner}</div>
+                  <div style={{ fontSize: "12px", color: "#9CA3AF", marginTop: "4px" }}>{FINAL_FOUR.championship.confidence}% confidence</div>
+                  <div style={{ fontSize: "11px", color: "#6B7280", marginTop: "10px", lineHeight: 1.5, maxWidth: "400px", margin: "10px auto 0" }}>{FINAL_FOUR.championship.factors}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── BRACKET BREAKERS ─── */}
+        <div style={{ marginTop: "32px" }}>
+          <button onClick={() => setBracketBreakersOpen(!bracketBreakersOpen)} style={{
+            width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "16px", background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.15)",
+            borderRadius: "8px", cursor: "pointer", fontFamily: font, color: "#EF4444",
+          }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, letterSpacing: "2px" }}>\u26A1 BRACKET BREAKERS — {bracketBreakers.length} UPSET ALERTS</span>
+            <span style={{ fontSize: "16px", transform: bracketBreakersOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s" }}>\u25BC</span>
+          </button>
+          {bracketBreakersOpen && (
+            <div style={{ marginTop: "8px", display: "grid", gap: "8px" }}>
+              {bracketBreakers.map((u, i) => (
+                <div key={i} style={{ padding: "14px 16px", background: "rgba(239,68,68,0.03)", border: "1px solid rgba(239,68,68,0.1)", borderRadius: "6px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                    <span style={{ fontSize: "9px", letterSpacing: "1px", padding: "2px 8px", background: `${REGIONS[u.region].accent}20`, color: REGIONS[u.region].accent, borderRadius: "3px", fontWeight: 700 }}>{REGIONS[u.region].name}</span>
+                    <span style={{ fontSize: "9px", color: "#6B7280", letterSpacing: "1px" }}>{roundLabels[u.round]}</span>
+                  </div>
+                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#EF4444", marginBottom: "4px" }}>\u26A1 {u.winner} — {u.confidence}% confidence</div>
+                  <div style={{ fontSize: "11px", color: "#9CA3AF", lineHeight: 1.5 }}>{u.factors}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ─── PERFORMANCE TRACKER ─── */}
+        {Object.keys(results).length > 0 && (
+          <div style={{ marginTop: "16px" }}>
+            <button onClick={() => setPerformanceOpen(!performanceOpen)} style={{
+              width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
+              padding: "16px", background: "rgba(16,185,129,0.04)", border: "1px solid rgba(16,185,129,0.15)",
+              borderRadius: "8px", cursor: "pointer", fontFamily: font, color: "#10B981",
+            }}>
+              <span style={{ fontSize: "12px", fontWeight: 700, letterSpacing: "2px" }}>\uD83D\uDCCA PERFORMANCE TRACKER — {correctPicks.correct}/{correctPicks.total} CORRECT</span>
+              <span style={{ fontSize: "16px", transform: performanceOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s" }}>\u25BC</span>
+            </button>
+            {performanceOpen && (
+              <div style={{ marginTop: "8px", padding: "16px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px" }}>
+                  {Object.entries(results).map(([key, actual]) => {
+                    const [region, round, idx] = key.split("-");
+                    const pred = PREDICTIONS[region]?.[round]?.[parseInt(idx)];
+                    if (!pred) return null;
+                    const isCorrect = pred.winner === actual;
+                    return (
+                      <div key={key} style={{
+                        padding: "10px", borderRadius: "6px",
+                        background: isCorrect ? "rgba(16,185,129,0.06)" : "rgba(239,68,68,0.06)",
+                        border: `1px solid ${isCorrect ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)"}`,
+                        fontSize: "11px",
+                      }}>
+                        <div style={{ color: "#6B7280", fontSize: "9px", letterSpacing: "1px", marginBottom: "4px" }}>{REGIONS[region].name} — {roundLabels[round]}</div>
+                        <div style={{ color: isCorrect ? "#10B981" : "#EF4444", fontWeight: 700 }}>{isCorrect ? "\u2713" : "\u2717"} Predicted: {pred.winner} ({pred.confidence}%)</div>
+                        {!isCorrect && <div style={{ color: "#9CA3AF", marginTop: "2px" }}>Actual: {actual}</div>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ─── DETAIL MODAL ─── */}
+        {showDetail && (
+          <div onClick={() => setShowDetail(null)} style={{
+            position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,0.8)",
+            display: "flex", alignItems: "center", justifyContent: "center", padding: "20px",
+          }}>
+            <div onClick={e => e.stopPropagation()} style={{
+              background: "#12121A", border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: "12px", padding: "28px", maxWidth: "500px", width: "100%",
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <div>
+                  <div style={{ fontSize: "22px", fontWeight: 900, color: "#fff" }}>
+                    {showDetail.upset && <span style={{ color: "#EF4444", marginRight: "6px" }}>\u26A1</span>}{showDetail.winner}
+                  </div>
+                  <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1px", marginTop: "2px" }}>{showDetail.upset ? "BRACKET BREAKER PICK" : "PREDICTED WINNER"}</div>
+                </div>
+                <div style={{ fontSize: "28px", fontWeight: 900, color: showDetail.confidence >= 70 ? "#10B981" : showDetail.confidence >= 50 ? "#F59E0B" : "#EF4444" }}>{showDetail.confidence}%</div>
+              </div>
+              <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: "8px", padding: "16px", fontSize: "13px", color: "#D1D5DB", lineHeight: 1.7 }}>{showDetail.factors}</div>
+              <button onClick={() => setShowDetail(null)} style={{
+                marginTop: "16px", width: "100%", padding: "10px",
+                background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "6px", color: "#9CA3AF", cursor: "pointer", fontFamily: font,
+                fontSize: "11px", letterSpacing: "1px",
+              }}>CLOSE</button>
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <footer style={{ textAlign: "center", padding: "32px 0 16px", fontSize: "10px", color: "#374151", letterSpacing: "1px" }}>
+          MARCH MADNESS 2026 BRACKET ANALYZER — BUILT WITH CLAUDE OPUS 4.6<br />
+          Data sourced from CBS Sports, ESPN, NBC Sports, KenPom ratings<br />
+          <span style={{ color: "#10B981" }}>\u25CF</span> Auto-saves to localStorage
+        </footer>
+      </div>
+
+      {/* Save indicator toast */}
+      {showSaveToast && <SaveIndicator lastSaved={lastSaved} />}
+    </div>
+  );
+}
+
+ReactDOM.render(React.createElement(MarchMadnessApp), document.getElementById('root'));
+</script>
+</body>
+</html>
