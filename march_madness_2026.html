@@ -215,6 +215,81 @@ const FINAL_FOUR = {
   championship: { team1: "Duke", team2: "Michigan", winner: "Michigan", confidence: 51, factors: "The Big Ten finally breaks through. Michigan's defense suffocates Duke in a title-game classic. Lendeborg earns MOP." },
 };
 
+// ═══════════════════════════════════════════════════════════════
+// TEAM ANALYTICS DATA — Efficiency ratings & context
+// Anchored to KenPom references in prediction factors
+// ═══════════════════════════════════════════════════════════════
+const TEAM_STATS = {
+  // ─── EAST REGION ───
+  "Duke": { adjOE: 125.8, adjDE: 90.4, tempo: 69.2, netRank: 2, quadOne: "8-2", conference: "ACC", conferenceAchievement: "ACC Champion", keyPlayer: "Cameron Boozer", keyPlayerStat: "22.7 PPG", strengthOfSchedule: 8, injuries: "", region: "east", seed: 1 },
+  "Siena": { adjOE: 104.2, adjDE: 104.1, tempo: 68.5, netRank: 188, quadOne: "1-8", conference: "MAAC", conferenceAchievement: "MAAC Champion", keyPlayer: "Jackson Stormo", keyPlayerStat: "16.1 PPG", strengthOfSchedule: 288, injuries: "", region: "east", seed: 16 },
+  "Ohio State": { adjOE: 111.4, adjDE: 96.6, tempo: 67.8, netRank: 36, quadOne: "3-7", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Bruce Thornton", keyPlayerStat: "17.2 PPG", strengthOfSchedule: 22, injuries: "", region: "east", seed: 8 },
+  "TCU": { adjOE: 112.6, adjDE: 97.1, tempo: 71.2, netRank: 39, quadOne: "3-8", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Vasean Allette", keyPlayerStat: "16.4 PPG", strengthOfSchedule: 18, injuries: "", region: "east", seed: 9 },
+  "St. John's": { adjOE: 116.2, adjDE: 94.8, tempo: 72.1, netRank: 18, quadOne: "7-5", conference: "Big East", conferenceAchievement: "Big East Champion", keyPlayer: "Kadary Richmond", keyPlayerStat: "18.9 PPG", strengthOfSchedule: 15, injuries: "", region: "east", seed: 5 },
+  "Northern Iowa": { adjOE: 108.5, adjDE: 99.4, tempo: 64.8, netRank: 68, quadOne: "1-5", conference: "Missouri Valley", conferenceAchievement: "MVC Champion", keyPlayer: "Bowen Born", keyPlayerStat: "18.1 PPG", strengthOfSchedule: 102, injuries: "", region: "east", seed: 12 },
+  "Kansas": { adjOE: 119.6, adjDE: 91.8, tempo: 67.5, netRank: 12, quadOne: "8-8", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Hunter Dickinson", keyPlayerStat: "17.8 PPG", strengthOfSchedule: 11, injuries: "", region: "east", seed: 4 },
+  "Cal Baptist": { adjOE: 106.8, adjDE: 100.8, tempo: 70.2, netRank: 82, quadOne: "0-2", conference: "WAC", conferenceAchievement: "WAC Champion", keyPlayer: "Ethan Frith", keyPlayerStat: "15.3 PPG", strengthOfSchedule: 198, injuries: "", region: "east", seed: 13 },
+  "Louisville": { adjOE: 114.0, adjDE: 95.2, tempo: 69.8, netRank: 27, quadOne: "4-6", conference: "ACC", conferenceAchievement: "", keyPlayer: "Chucky Hepburn", keyPlayerStat: "16.2 PPG", strengthOfSchedule: 25, injuries: "", region: "east", seed: 6 },
+  "South Florida": { adjOE: 110.6, adjDE: 98.2, tempo: 70.5, netRank: 54, quadOne: "2-5", conference: "American", conferenceAchievement: "", keyPlayer: "Selton Miguel", keyPlayerStat: "17.5 PPG", strengthOfSchedule: 55, injuries: "", region: "east", seed: 11 },
+  "Michigan State": { adjOE: 120.2, adjDE: 90.8, tempo: 66.9, netRank: 8, quadOne: "7-4", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Jaden Akins", keyPlayerStat: "17.4 PPG", strengthOfSchedule: 14, injuries: "", region: "east", seed: 3 },
+  "N. Dakota St.": { adjOE: 108.9, adjDE: 101.2, tempo: 65.5, netRank: 89, quadOne: "0-2", conference: "Summit League", conferenceAchievement: "Summit Champion", keyPlayer: "Boden Skunberg", keyPlayerStat: "14.7 PPG", strengthOfSchedule: 242, injuries: "", region: "east", seed: 14 },
+  "UCLA": { adjOE: 112.8, adjDE: 97.6, tempo: 69.2, netRank: 43, quadOne: "3-8", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Dylan Andrews", keyPlayerStat: "16.8 PPG", strengthOfSchedule: 20, injuries: "", region: "east", seed: 7 },
+  "UCF": { adjOE: 116.1, adjDE: 97.8, tempo: 71.8, netRank: 40, quadOne: "4-7", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Darius Johnson", keyPlayerStat: "18.3 PPG", strengthOfSchedule: 30, injuries: "", region: "east", seed: 10 },
+  "UConn": { adjOE: 118.4, adjDE: 91.2, tempo: 66.4, netRank: 10, quadOne: "9-5", conference: "Big East", conferenceAchievement: "", keyPlayer: "Liam McNeeley", keyPlayerStat: "17.9 PPG", strengthOfSchedule: 12, injuries: "", region: "east", seed: 2 },
+  "Furman": { adjOE: 107.8, adjDE: 102.4, tempo: 68.8, netRank: 115, quadOne: "0-3", conference: "Southern", conferenceAchievement: "Southern Champion", keyPlayer: "JP Pegues", keyPlayerStat: "13.8 PPG", strengthOfSchedule: 261, injuries: "", region: "east", seed: 15 },
+  // ─── WEST REGION ───
+  "Arizona": { adjOE: 124.8, adjDE: 89.6, tempo: 70.8, netRank: 4, quadOne: "11-2", conference: "Big 12", conferenceAchievement: "Big 12 Champion (Reg + Tourney)", keyPlayer: "Trey Townsend", keyPlayerStat: "19.4 PPG", strengthOfSchedule: 5, injuries: "", region: "west", seed: 1 },
+  "LIU": { adjOE: 103.8, adjDE: 105.2, tempo: 71.5, netRank: 195, quadOne: "0-4", conference: "NEC", conferenceAchievement: "NEC Champion", keyPlayer: "Anthony Roberts", keyPlayerStat: "14.8 PPG", strengthOfSchedule: 302, injuries: "", region: "west", seed: 16 },
+  "Villanova": { adjOE: 110.8, adjDE: 97.4, tempo: 67.1, netRank: 44, quadOne: "2-8", conference: "Big East", conferenceAchievement: "", keyPlayer: "Eric Dixon", keyPlayerStat: "16.7 PPG", strengthOfSchedule: 29, injuries: "", region: "west", seed: 8 },
+  "Utah State": { adjOE: 118.2, adjDE: 97.8, tempo: 72.4, netRank: 33, quadOne: "4-5", conference: "Mountain West", conferenceAchievement: "MWC Champion", keyPlayer: "Great Osobor", keyPlayerStat: "20.1 PPG", strengthOfSchedule: 48, injuries: "", region: "west", seed: 9 },
+  "Wisconsin": { adjOE: 113.5, adjDE: 94.5, tempo: 61.2, netRank: 24, quadOne: "4-5", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "John Tonje", keyPlayerStat: "18.2 PPG", strengthOfSchedule: 17, injuries: "", region: "west", seed: 5 },
+  "High Point": { adjOE: 108.2, adjDE: 99.8, tempo: 70.2, netRank: 76, quadOne: "0-3", conference: "Big South", conferenceAchievement: "Big South Champion", keyPlayer: "Zane Nickelberry", keyPlayerStat: "17.8 PPG", strengthOfSchedule: 212, injuries: "", region: "west", seed: 12 },
+  "Arkansas": { adjOE: 119.2, adjDE: 93.8, tempo: 72.8, netRank: 15, quadOne: "7-6", conference: "SEC", conferenceAchievement: "SEC Tourney Finalist", keyPlayer: "Adou Thiero", keyPlayerStat: "18.6 PPG", strengthOfSchedule: 13, injuries: "", region: "west", seed: 4 },
+  "Hawaii": { adjOE: 107.2, adjDE: 101.6, tempo: 68.4, netRank: 90, quadOne: "0-3", conference: "Big West", conferenceAchievement: "Big West Champion", keyPlayer: "JoJo Walker", keyPlayerStat: "18.4 PPG", strengthOfSchedule: 177, injuries: "Long travel schedule fatigue", region: "west", seed: 13 },
+  "BYU": { adjOE: 114.6, adjDE: 96.4, tempo: 70.5, netRank: 29, quadOne: "4-7", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Dallin Hall", keyPlayerStat: "16.3 PPG", strengthOfSchedule: 23, injuries: "Richie Saunders out for season", region: "west", seed: 6 },
+  "Texas/NC State": { adjOE: 111.2, adjDE: 97.2, tempo: 70.8, netRank: 46, quadOne: "3-7", conference: "Big 12/ACC", conferenceAchievement: "", keyPlayer: "TBD", keyPlayerStat: "", strengthOfSchedule: 35, injuries: "", region: "west", seed: 11 },
+  "Gonzaga": { adjOE: 118.4, adjDE: 93.2, tempo: 73.5, netRank: 11, quadOne: "5-3", conference: "WCC", conferenceAchievement: "WCC Champion", keyPlayer: "Ryan Nembhard", keyPlayerStat: "19.2 PPG", strengthOfSchedule: 40, injuries: "", region: "west", seed: 3 },
+  "Kennesaw St.": { adjOE: 106.5, adjDE: 102.8, tempo: 69.8, netRank: 102, quadOne: "0-2", conference: "ASUN", conferenceAchievement: "ASUN Champion", keyPlayer: "Terrell Burden", keyPlayerStat: "15.9 PPG", strengthOfSchedule: 271, injuries: "", region: "west", seed: 14 },
+  "Miami (FL)": { adjOE: 113.8, adjDE: 96.8, tempo: 68.9, netRank: 38, quadOne: "5-6", conference: "ACC", conferenceAchievement: "", keyPlayer: "Matthew Cleveland", keyPlayerStat: "17.1 PPG", strengthOfSchedule: 27, injuries: "", region: "west", seed: 7 },
+  "Missouri": { adjOE: 111.8, adjDE: 98.2, tempo: 71.4, netRank: 47, quadOne: "2-9", conference: "SEC", conferenceAchievement: "", keyPlayer: "Sean East II", keyPlayerStat: "16.9 PPG", strengthOfSchedule: 32, injuries: "", region: "west", seed: 10 },
+  "Purdue": { adjOE: 121.4, adjDE: 92.6, tempo: 65.8, netRank: 7, quadOne: "9-6", conference: "Big Ten", conferenceAchievement: "Big Ten Tourney Champion", keyPlayer: "Braden Smith", keyPlayerStat: "16.4 PPG, 9.2 APG", strengthOfSchedule: 9, injuries: "", region: "west", seed: 2 },
+  "Queens": { adjOE: 108.4, adjDE: 103.2, tempo: 72.1, netRank: 105, quadOne: "0-2", conference: "Big South", conferenceAchievement: "CAA Champion", keyPlayer: "Khayri Key", keyPlayerStat: "15.2 PPG", strengthOfSchedule: 255, injuries: "", region: "west", seed: 15 },
+  // ─── SOUTH REGION ───
+  "Florida": { adjOE: 122.6, adjDE: 89.4, tempo: 68.5, netRank: 5, quadOne: "9-4", conference: "SEC", conferenceAchievement: "Defending Champion", keyPlayer: "Walter Clayton Jr.", keyPlayerStat: "20.1 PPG", strengthOfSchedule: 7, injuries: "", region: "south", seed: 1 },
+  "PV A&M/Lehigh": { adjOE: 103.2, adjDE: 106.4, tempo: 69.8, netRank: 220, quadOne: "0-5", conference: "SWAC/Patriot", conferenceAchievement: "", keyPlayer: "TBD", keyPlayerStat: "", strengthOfSchedule: 310, injuries: "", region: "south", seed: 16 },
+  "Clemson": { adjOE: 110.5, adjDE: 97.8, tempo: 66.4, netRank: 48, quadOne: "2-8", conference: "ACC", conferenceAchievement: "", keyPlayer: "Chase Hunter", keyPlayerStat: "15.8 PPG", strengthOfSchedule: 21, injuries: "", region: "south", seed: 8 },
+  "Iowa": { adjOE: 116.8, adjDE: 100.4, tempo: 74.2, netRank: 42, quadOne: "2-8", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Payton Sandfort", keyPlayerStat: "17.6 PPG", strengthOfSchedule: 24, injuries: "", region: "south", seed: 9 },
+  "Vanderbilt": { adjOE: 115.8, adjDE: 95.6, tempo: 70.2, netRank: 20, quadOne: "6-5", conference: "SEC", conferenceAchievement: "SEC Tourney Champion", keyPlayer: "Jason Edwards", keyPlayerStat: "18.7 PPG", strengthOfSchedule: 19, injuries: "", region: "south", seed: 5 },
+  "McNeese": { adjOE: 109.4, adjDE: 100.2, tempo: 70.8, netRank: 64, quadOne: "0-2", conference: "Southland", conferenceAchievement: "Southland Champion", keyPlayer: "Harwin Francois", keyPlayerStat: "17.2 PPG", strengthOfSchedule: 188, injuries: "", region: "south", seed: 12 },
+  "Nebraska": { adjOE: 118.6, adjDE: 94.2, tempo: 67.8, netRank: 16, quadOne: "6-4", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Brice Williams", keyPlayerStat: "19.3 PPG", strengthOfSchedule: 16, injuries: "", region: "south", seed: 4 },
+  "Troy": { adjOE: 107.8, adjDE: 101.8, tempo: 71.4, netRank: 88, quadOne: "0-3", conference: "Sun Belt", conferenceAchievement: "Sun Belt Champion", keyPlayer: "Nate Thompson", keyPlayerStat: "15.4 PPG", strengthOfSchedule: 207, injuries: "", region: "south", seed: 13 },
+  "North Carolina": { adjOE: 114.8, adjDE: 96.2, tempo: 74.5, netRank: 25, quadOne: "4-6", conference: "ACC", conferenceAchievement: "", keyPlayer: "Elliot Cadeau", keyPlayerStat: "14.9 PPG", strengthOfSchedule: 26, injuries: "Caleb Wilson out for season", region: "south", seed: 6 },
+  "VCU": { adjOE: 112.2, adjDE: 95.8, tempo: 71.8, netRank: 45, quadOne: "4-5", conference: "Atlantic 10", conferenceAchievement: "", keyPlayer: "Joe Bamisile", keyPlayerStat: "17.8 PPG", strengthOfSchedule: 62, injuries: "", region: "south", seed: 11 },
+  "Illinois": { adjOE: 127.4, adjDE: 93.8, tempo: 73.2, netRank: 9, quadOne: "6-6", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Keaton Wagler", keyPlayerStat: "18.4 PPG", strengthOfSchedule: 10, injuries: "", region: "south", seed: 3 },
+  "Penn": { adjOE: 108.6, adjDE: 101.8, tempo: 68.8, netRank: 96, quadOne: "0-3", conference: "Ivy", conferenceAchievement: "Ivy Champion", keyPlayer: "TJ Power", keyPlayerStat: "18.7 PPG", strengthOfSchedule: 148, injuries: "", region: "south", seed: 14 },
+  "Saint Mary's": { adjOE: 113.2, adjDE: 95.2, tempo: 62.8, netRank: 32, quadOne: "3-4", conference: "WCC", conferenceAchievement: "WCC Tourney Champion", keyPlayer: "Augustas Marciulionis", keyPlayerStat: "16.4 PPG", strengthOfSchedule: 44, injuries: "", region: "south", seed: 7 },
+  "Texas A&M": { adjOE: 111.6, adjDE: 95.4, tempo: 63.5, netRank: 49, quadOne: "2-8", conference: "SEC", conferenceAchievement: "", keyPlayer: "Wade Taylor IV", keyPlayerStat: "17.3 PPG", strengthOfSchedule: 28, injuries: "", region: "south", seed: 10 },
+  "Houston": { adjOE: 118.8, adjDE: 89.8, tempo: 65.2, netRank: 6, quadOne: "8-4", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Kingston Flemmings", keyPlayerStat: "21.4 PPG", strengthOfSchedule: 6, injuries: "", region: "south", seed: 2 },
+  "Idaho": { adjOE: 107.4, adjDE: 103.6, tempo: 70.5, netRank: 112, quadOne: "0-2", conference: "Big Sky", conferenceAchievement: "Big Sky Champion", keyPlayer: "Mikey Howell", keyPlayerStat: "14.1 PPG", strengthOfSchedule: 278, injuries: "", region: "south", seed: 15 },
+  // ─── MIDWEST REGION ───
+  "Michigan": { adjOE: 122.2, adjDE: 89.2, tempo: 67.5, netRank: 1, quadOne: "12-3", conference: "Big Ten", conferenceAchievement: "", keyPlayer: "Yaxel Lendeborg", keyPlayerStat: "21.8 PPG, 11.2 RPG", strengthOfSchedule: 4, injuries: "", region: "midwest", seed: 1 },
+  "UMBC/Howard": { adjOE: 102.8, adjDE: 106.8, tempo: 70.2, netRank: 232, quadOne: "0-5", conference: "AE/MEAC", conferenceAchievement: "", keyPlayer: "TBD", keyPlayerStat: "", strengthOfSchedule: 298, injuries: "", region: "midwest", seed: 16 },
+  "Georgia": { adjOE: 110.2, adjDE: 98.8, tempo: 68.9, netRank: 52, quadOne: "1-9", conference: "SEC", conferenceAchievement: "", keyPlayer: "RJ Godfrey", keyPlayerStat: "14.9 PPG", strengthOfSchedule: 31, injuries: "", region: "midwest", seed: 8 },
+  "Saint Louis": { adjOE: 112.4, adjDE: 97.6, tempo: 68.2, netRank: 44, quadOne: "3-6", conference: "Atlantic 10", conferenceAchievement: "A-10 Champion", keyPlayer: "Demarius Jacobs", keyPlayerStat: "16.7 PPG", strengthOfSchedule: 67, injuries: "", region: "midwest", seed: 9 },
+  "Texas Tech": { adjOE: 114.8, adjDE: 93.6, tempo: 68.8, netRank: 22, quadOne: "5-6", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Chance McMillian", keyPlayerStat: "14.8 PPG", strengthOfSchedule: 33, injuries: "Multiple star players injured", region: "midwest", seed: 5 },
+  "Akron": { adjOE: 111.8, adjDE: 99.2, tempo: 71.2, netRank: 55, quadOne: "1-4", conference: "MAC", conferenceAchievement: "MAC Champion", keyPlayer: "Enrique Freeman", keyPlayerStat: "18.5 PPG", strengthOfSchedule: 118, injuries: "", region: "midwest", seed: 12 },
+  "Alabama": { adjOE: 126.8, adjDE: 96.5, tempo: 76.4, netRank: 14, quadOne: "5-7", conference: "SEC", conferenceAchievement: "", keyPlayer: "LaBaron Philo", keyPlayerStat: "19.7 PPG", strengthOfSchedule: 16, injuries: "", region: "midwest", seed: 4 },
+  "Hofstra": { adjOE: 108.2, adjDE: 101.4, tempo: 71.8, netRank: 80, quadOne: "0-2", conference: "CAA", conferenceAchievement: "CAA Champion", keyPlayer: "Jalen Ray", keyPlayerStat: "16.2 PPG", strengthOfSchedule: 224, injuries: "", region: "midwest", seed: 13 },
+  "Tennessee": { adjOE: 113.6, adjDE: 94.2, tempo: 66.5, netRank: 28, quadOne: "4-8", conference: "SEC", conferenceAchievement: "", keyPlayer: "Chaz Lanier", keyPlayerStat: "18.3 PPG", strengthOfSchedule: 20, injuries: "", region: "midwest", seed: 6 },
+  "SMU/Miami(OH)": { adjOE: 111.4, adjDE: 97.8, tempo: 69.8, netRank: 51, quadOne: "3-7", conference: "ACC/MAC", conferenceAchievement: "", keyPlayer: "Boopie Miller", keyPlayerStat: "19.4 PPG", strengthOfSchedule: 38, injuries: "", region: "midwest", seed: 11 },
+  "Virginia": { adjOE: 115.2, adjDE: 90.2, tempo: 59.8, netRank: 13, quadOne: "9-5", conference: "ACC", conferenceAchievement: "", keyPlayer: "Blake Buchanan", keyPlayerStat: "16.1 PPG", strengthOfSchedule: 36, injuries: "", region: "midwest", seed: 3 },
+  "Wright State": { adjOE: 107.2, adjDE: 102.6, tempo: 70.5, netRank: 110, quadOne: "0-2", conference: "Horizon", conferenceAchievement: "Horizon Champion", keyPlayer: "Trey Calvin", keyPlayerStat: "14.3 PPG", strengthOfSchedule: 249, injuries: "", region: "midwest", seed: 14 },
+  "Kentucky": { adjOE: 112.4, adjDE: 97.2, tempo: 70.8, netRank: 46, quadOne: "3-8", conference: "SEC", conferenceAchievement: "", keyPlayer: "Otega Oweh", keyPlayerStat: "17.2 PPG", strengthOfSchedule: 34, injuries: "", region: "midwest", seed: 7 },
+  "Santa Clara": { adjOE: 116.4, adjDE: 100.2, tempo: 74.8, netRank: 41, quadOne: "2-4", conference: "WCC", conferenceAchievement: "", keyPlayer: "Carlos Stewart", keyPlayerStat: "20.3 PPG", strengthOfSchedule: 79, injuries: "", region: "midwest", seed: 10 },
+  "Iowa State": { adjOE: 119.8, adjDE: 91.8, tempo: 69.5, netRank: 6, quadOne: "9-5", conference: "Big 12", conferenceAchievement: "", keyPlayer: "Curtis Jones", keyPlayerStat: "18.1 PPG", strengthOfSchedule: 8, injuries: "", region: "midwest", seed: 2 },
+  "Tennessee St.": { adjOE: 106.8, adjDE: 104.2, tempo: 71.5, netRank: 130, quadOne: "0-2", conference: "OVC", conferenceAchievement: "SWAC Champion", keyPlayer: "Carlos Paez", keyPlayerStat: "14.6 PPG", strengthOfSchedule: 284, injuries: "", region: "midwest", seed: 15 },
+};
+
 const roundLabels = { r64: "Round of 64", r32: "Round of 32", s16: "Sweet 16", e8: "Elite Eight" };
 
 // ═══════════════════════════════════════════════════════════════
@@ -640,6 +715,432 @@ function BracketVizView({ setShowDetail }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// ANALYTICS VIEW — Efficiency map, team stats table, regional breakdown
+// ═══════════════════════════════════════════════════════════════
+function AnalyticsView({ setShowDetail }) {
+  const [subView, setSubView] = useState("efficiency");
+  const [hoveredTeam, setHoveredTeam] = useState(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+  const [filterRegion, setFilterRegion] = useState("all");
+  const [sortBy, setSortBy] = useState("seed");
+  const [sortDir, setSortDir] = useState(1);
+
+  const allTeams = useMemo(() => {
+    return Object.entries(TEAM_STATS).map(([name, stats]) => {
+      const regionKey = stats.region;
+      const regionMatchups = REGIONS[regionKey].matchups;
+      const gameIdx = regionMatchups.findIndex(m => m.team1 === name || m.team2 === name);
+      const r64pred = gameIdx !== -1 ? PREDICTIONS[regionKey].r64[gameIdx] : null;
+      const isPredictedWinner = r64pred?.winner === name;
+      const isUpsetPick = r64pred?.upset && isPredictedWinner;
+      const e8winner = PREDICTIONS[regionKey].e8[0]?.winner === name;
+      const ffTeam = FINAL_FOUR.semi1.team1 === name || FINAL_FOUR.semi1.team2 === name ||
+                     FINAL_FOUR.semi2.team1 === name || FINAL_FOUR.semi2.team2 === name;
+      const champPick = FINAL_FOUR.championship.winner === name;
+      return { name, ...stats, r64pred, isPredictedWinner, isUpsetPick, e8winner, ffTeam, champPick, effMargin: stats.adjOE - stats.adjDE };
+    });
+  }, []);
+
+  const regionalStats = useMemo(() => {
+    return Object.entries(REGIONS).map(([key, region]) => {
+      const teams = allTeams.filter(t => t.region === key);
+      const avgOE = teams.reduce((a, t) => a + t.adjOE, 0) / teams.length;
+      const avgDE = teams.reduce((a, t) => a + t.adjDE, 0) / teams.length;
+      const avgNET = teams.reduce((a, t) => a + t.netRank, 0) / teams.length;
+      const upsetCount = Object.values(PREDICTIONS[key]).flat().filter(p => p.upset).length;
+      const e8Champion = PREDICTIONS[key].e8[0]?.winner;
+      const powerRating = avgOE - avgDE;
+      return { key, name: region.name, accent: region.accent, teams, avgOE, avgDE, avgNET, upsetCount, e8Champion, powerRating };
+    }).sort((a, b) => b.powerRating - a.powerRating);
+  }, [allTeams]);
+
+  // SVG scatter plot constants
+  const svgW = 760, svgH = 520, margin = { top: 40, right: 30, bottom: 50, left: 60 };
+  const plotW = svgW - margin.left - margin.right, plotH = svgH - margin.top - margin.bottom;
+  const oeMin = 100, oeMax = 132, deMin = 84, deMax = 112;
+  const xScale = (oe) => margin.left + ((oe - oeMin) / (oeMax - oeMin)) * plotW;
+  const yScale = (de) => margin.top + ((deMax - de) / (deMax - deMin)) * plotH; // inverted: low DE = top
+  const seedRadius = (seed) => seed <= 1 ? 9 : seed <= 2 ? 7 : seed <= 4 ? 6 : seed <= 8 ? 5 : seed <= 13 ? 4 : 3;
+
+  const oeColor = (v) => v >= 120 ? "#10B981" : v >= 112 ? "#F59E0B" : "#6B7280";
+  const deColor = (v) => v <= 92 ? "#10B981" : v <= 98 ? "#F59E0B" : "#EF4444";
+
+  const handleSort = (col) => {
+    if (sortBy === col) { setSortDir(d => d * -1); }
+    else { setSortBy(col); setSortDir(col === "adjDE" || col === "netRank" || col === "seed" ? 1 : -1); }
+  };
+
+  const sortedTeams = useMemo(() => {
+    let teams = filterRegion === "all" ? [...allTeams] : allTeams.filter(t => t.region === filterRegion);
+    return teams.sort((a, b) => {
+      const av = a[sortBy], bv = b[sortBy];
+      if (typeof av === "number") return (av - bv) * sortDir;
+      return String(av).localeCompare(String(bv)) * sortDir;
+    });
+  }, [allTeams, filterRegion, sortBy, sortDir]);
+
+  const handleTeamClick = (team) => {
+    const regionKey = team.region;
+    const regionMatchups = REGIONS[regionKey].matchups;
+    const gameIdx = regionMatchups.findIndex(m => m.team1 === team.name || m.team2 === team.name);
+    if (gameIdx !== -1) {
+      const pred = PREDICTIONS[regionKey].r64[gameIdx];
+      setShowDetail(pred);
+    }
+  };
+
+  const subViews = [
+    { id: "efficiency", label: "EFFICIENCY MAP" },
+    { id: "stats", label: "TEAM STATS" },
+    { id: "regional", label: "REGIONAL BREAKDOWN" },
+  ];
+
+  return (
+    <div style={{ animation: "fadeIn 0.4s ease" }}>
+      {/* Sub-view selector */}
+      <div style={{ display: "flex", justifyContent: "center", gap: "6px", marginBottom: "20px" }}>
+        {subViews.map(sv => (
+          <button key={sv.id} onClick={() => setSubView(sv.id)} style={{
+            padding: "6px 16px", fontSize: "10px", letterSpacing: "2px", fontWeight: 700,
+            fontFamily: font,
+            border: subView === sv.id ? "1px solid rgba(255,255,255,0.3)" : "1px solid rgba(255,255,255,0.06)",
+            borderRadius: "4px",
+            background: subView === sv.id ? "rgba(255,255,255,0.08)" : "transparent",
+            color: subView === sv.id ? "#fff" : "#6B7280", cursor: "pointer", transition: "all 0.2s",
+          }}>{sv.label}</button>
+        ))}
+      </div>
+
+      {/* ═══ EFFICIENCY MAP ═══ */}
+      {subView === "efficiency" && (
+        <div style={{ position: "relative" }}>
+          <div style={{
+            background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)",
+            borderRadius: "10px", padding: "20px", overflowX: "auto",
+          }}>
+            <svg viewBox={`0 0 ${svgW} ${svgH}`} style={{ width: "100%", minWidth: "480px", fontFamily: font }}>
+              {/* Gridlines */}
+              {Array.from({ length: 7 }, (_, i) => oeMin + i * 5).map(v => (
+                <line key={`gx${v}`} x1={xScale(v)} y1={margin.top} x2={xScale(v)} y2={svgH - margin.bottom} stroke="rgba(255,255,255,0.04)" />
+              ))}
+              {Array.from({ length: 6 }, (_, i) => deMin + i * 5).map(v => (
+                <line key={`gy${v}`} x1={margin.left} y1={yScale(v)} x2={svgW - margin.right} y2={yScale(v)} stroke="rgba(255,255,255,0.04)" />
+              ))}
+              {/* Axes */}
+              <line x1={margin.left} y1={svgH - margin.bottom} x2={svgW - margin.right} y2={svgH - margin.bottom} stroke="rgba(255,255,255,0.15)" />
+              <line x1={margin.left} y1={margin.top} x2={margin.left} y2={svgH - margin.bottom} stroke="rgba(255,255,255,0.15)" />
+              {/* X-axis labels */}
+              {Array.from({ length: 7 }, (_, i) => oeMin + i * 5).map(v => (
+                <text key={`xl${v}`} x={xScale(v)} y={svgH - margin.bottom + 18} textAnchor="middle" fill="#4B5563" fontSize="9" letterSpacing="1">{v}</text>
+              ))}
+              <text x={svgW / 2} y={svgH - 6} textAnchor="middle" fill="#6B7280" fontSize="10" letterSpacing="2">ADJ. OFFENSIVE EFFICIENCY →</text>
+              {/* Y-axis labels */}
+              {Array.from({ length: 6 }, (_, i) => deMin + i * 5).map(v => (
+                <text key={`yl${v}`} x={margin.left - 10} y={yScale(v) + 3} textAnchor="end" fill="#4B5563" fontSize="9" letterSpacing="1">{v}</text>
+              ))}
+              <text transform={`rotate(-90) translate(${-(svgH / 2)}, 14)`} textAnchor="middle" fill="#6B7280" fontSize="10" letterSpacing="2">← ADJ. DEFENSIVE EFFICIENCY</text>
+              {/* Quadrant dividers */}
+              <line x1={xScale(116)} y1={margin.top} x2={xScale(116)} y2={svgH - margin.bottom} stroke="rgba(255,255,255,0.08)" strokeDasharray="4,4" />
+              <line x1={margin.left} y1={yScale(96)} x2={svgW - margin.right} y2={yScale(96)} stroke="rgba(255,255,255,0.08)" strokeDasharray="4,4" />
+              {/* Quadrant labels */}
+              <text x={xScale(124)} y={yScale(108)} textAnchor="middle" fill="rgba(255,255,255,0.12)" fontSize="10" letterSpacing="2">ELITE TIER</text>
+              <text x={xScale(108)} y={yScale(108)} textAnchor="middle" fill="rgba(255,255,255,0.08)" fontSize="9" letterSpacing="2">DEFENSIVE</text>
+              <text x={xScale(108)} y={yScale(106)} textAnchor="middle" fill="rgba(255,255,255,0.08)" fontSize="9" letterSpacing="2">FORTRESS</text>
+              <text x={xScale(124)} y={yScale(88)} textAnchor="middle" fill="rgba(255,255,255,0.08)" fontSize="9" letterSpacing="2">OFFENSIVE</text>
+              <text x={xScale(124)} y={yScale(86)} textAnchor="middle" fill="rgba(255,255,255,0.08)" fontSize="9" letterSpacing="2">POWERHOUSE</text>
+              <text x={xScale(108)} y={yScale(88)} textAnchor="middle" fill="rgba(255,255,255,0.06)" fontSize="9" letterSpacing="2">BALANCED</text>
+              {/* Team circles */}
+              {allTeams.map(team => {
+                const cx = xScale(team.adjOE), cy = yScale(team.adjDE);
+                const r = seedRadius(team.seed);
+                const accent = REGIONS[team.region].accent;
+                const isHovered = hoveredTeam === team.name;
+                return (
+                  <g key={team.name}
+                    onMouseEnter={(e) => { setHoveredTeam(team.name); setTooltipPos({ x: e.clientX, y: e.clientY }); }}
+                    onMouseMove={(e) => setTooltipPos({ x: e.clientX, y: e.clientY })}
+                    onMouseLeave={() => setHoveredTeam(null)}
+                    onClick={() => handleTeamClick(team)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <circle cx={cx} cy={cy} r={isHovered ? r * 1.5 : r}
+                      fill={accent + "B3"} stroke={team.ffTeam ? "#fff" : team.isUpsetPick ? "#EF4444" : accent}
+                      strokeWidth={team.ffTeam || team.isUpsetPick ? 2 : 1}
+                      style={{ transition: "r 0.15s" }}
+                    />
+                    {team.isUpsetPick && <text x={cx} y={cy + 1} textAnchor="middle" fontSize="6" fill="#fff">⚡</text>}
+                    {team.seed <= 4 && (
+                      <text x={cx} y={cy - r - 4} textAnchor="middle" fill={accent} fontSize="8" fontWeight="700" opacity={isHovered ? 1 : 0.7}>
+                        {team.name}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              {/* Legend */}
+              <g transform={`translate(${margin.left + 8}, ${margin.top + 8})`}>
+                <rect x="0" y="0" width="140" height="90" rx="4" fill="rgba(0,0,0,0.5)" stroke="rgba(255,255,255,0.08)" />
+                {Object.entries(REGIONS).map(([key, r], i) => (
+                  <g key={key} transform={`translate(10, ${14 + i * 18})`}>
+                    <circle cx="5" cy="0" r="4" fill={r.accent + "B3"} stroke={r.accent} />
+                    <text x="16" y="3" fill="#9CA3AF" fontSize="9" letterSpacing="1">{r.name}</text>
+                  </g>
+                ))}
+              </g>
+            </svg>
+          </div>
+          {/* Tooltip */}
+          {hoveredTeam && (() => {
+            const t = allTeams.find(x => x.name === hoveredTeam);
+            if (!t) return null;
+            return (
+              <div style={{
+                position: "fixed", left: tooltipPos.x + 16, top: tooltipPos.y - 10,
+                background: "rgba(10,10,15,0.95)", border: "1px solid rgba(255,255,255,0.15)",
+                borderRadius: "8px", padding: "12px 16px", pointerEvents: "none", zIndex: 999,
+                minWidth: "200px", maxWidth: "280px",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                  <span style={{
+                    fontSize: "10px", fontWeight: 700, padding: "2px 6px", borderRadius: "3px",
+                    background: REGIONS[t.region].accent + "20", color: REGIONS[t.region].accent,
+                  }}>{t.seed}</span>
+                  <span style={{ fontSize: "14px", fontWeight: 800, color: "#fff" }}>{t.name}</span>
+                  <span style={{
+                    fontSize: "8px", letterSpacing: "1px", padding: "2px 6px", borderRadius: "3px",
+                    background: REGIONS[t.region].accent + "15", color: REGIONS[t.region].accent,
+                  }}>{REGIONS[t.region].name}</span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 12px", marginBottom: "8px" }}>
+                  <div style={{ fontSize: "10px", color: "#6B7280" }}>ADJ OE</div>
+                  <div style={{ fontSize: "10px", color: "#6B7280" }}>ADJ DE</div>
+                  <div style={{ fontSize: "13px", fontWeight: 700, color: oeColor(t.adjOE) }}>{t.adjOE}</div>
+                  <div style={{ fontSize: "13px", fontWeight: 700, color: deColor(t.adjDE) }}>{t.adjDE}</div>
+                </div>
+                <div style={{ fontSize: "10px", color: "#6B7280", marginBottom: "4px" }}>NET: <span style={{ color: "#9CA3AF", fontWeight: 600 }}>#{t.netRank}</span> · Tempo: <span style={{ color: "#9CA3AF" }}>{t.tempo}</span></div>
+                {t.keyPlayer && <div style={{ fontSize: "11px", color: "#D1D5DB", marginTop: "6px" }}>{t.keyPlayer} <span style={{ color: "#6B7280" }}>— {t.keyPlayerStat}</span></div>}
+                {t.conferenceAchievement && <div style={{ fontSize: "9px", color: "#F59E0B", marginTop: "4px" }}>{t.conferenceAchievement}</div>}
+                {t.injuries && <div style={{ fontSize: "9px", color: "#EF4444", marginTop: "4px" }}>⚠ {t.injuries}</div>}
+                {t.ffTeam && <div style={{ fontSize: "9px", color: "#10B981", marginTop: "4px", fontWeight: 700 }}>FINAL FOUR PICK{t.champPick ? " · CHAMPION PICK" : ""}</div>}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* ═══ TEAM STATS TABLE ═══ */}
+      {subView === "stats" && (
+        <div>
+          {/* Region filter */}
+          <div style={{ display: "flex", justifyContent: "center", gap: "6px", marginBottom: "16px" }}>
+            {[{ key: "all", label: "ALL", accent: "#9CA3AF" }, ...Object.entries(REGIONS).map(([k, r]) => ({ key: k, label: r.name, accent: r.accent }))].map(f => (
+              <button key={f.key} onClick={() => setFilterRegion(f.key)} style={{
+                padding: "4px 12px", fontSize: "9px", letterSpacing: "2px", fontWeight: 700,
+                fontFamily: font, borderRadius: "4px", cursor: "pointer", transition: "all 0.2s",
+                border: filterRegion === f.key ? `1px solid ${f.accent}60` : "1px solid rgba(255,255,255,0.06)",
+                background: filterRegion === f.key ? f.accent + "15" : "transparent",
+                color: filterRegion === f.key ? f.accent : "#6B7280",
+              }}>{f.label}</button>
+            ))}
+          </div>
+          {/* Table */}
+          <div style={{
+            background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)",
+            borderRadius: "10px", overflow: "hidden",
+          }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: font, fontSize: "12px" }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                    {[
+                      { key: "seed", label: "SEED" },
+                      { key: "name", label: "TEAM" },
+                      { key: "region", label: "REGION" },
+                      { key: "adjOE", label: "ADJ OE" },
+                      { key: "adjDE", label: "ADJ DE" },
+                      { key: "effMargin", label: "MARGIN" },
+                      { key: "netRank", label: "NET" },
+                      { key: "keyPlayer", label: "KEY PLAYER" },
+                    ].map(col => (
+                      <th key={col.key} onClick={() => handleSort(col.key)} style={{
+                        padding: "10px 12px", textAlign: "left", fontSize: "9px", letterSpacing: "2px",
+                        color: sortBy === col.key ? "#fff" : "#6B7280", cursor: "pointer",
+                        fontWeight: 700, whiteSpace: "nowrap", userSelect: "none",
+                      }}>
+                        {col.label} {sortBy === col.key ? (sortDir === 1 ? "▲" : "▼") : ""}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedTeams.map((t, i) => (
+                    <tr key={t.name} onClick={() => handleTeamClick(t)} style={{
+                      borderBottom: "1px solid rgba(255,255,255,0.04)", cursor: "pointer",
+                      background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)",
+                      transition: "background 0.15s",
+                    }}
+                      onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}
+                      onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)"}
+                    >
+                      <td style={{ padding: "8px 12px", color: "#9CA3AF", fontWeight: 700 }}>{t.seed}</td>
+                      <td style={{ padding: "8px 12px" }}>
+                        <span style={{ color: "#fff", fontWeight: 600 }}>{t.name}</span>
+                        {t.conferenceAchievement && <span style={{ marginLeft: "6px", fontSize: "8px", padding: "1px 6px", borderRadius: "3px", background: "#F59E0B20", color: "#F59E0B" }}>{t.conferenceAchievement}</span>}
+                        {t.injuries && <span style={{ marginLeft: "4px", color: "#EF4444", fontSize: "10px" }}>⚠</span>}
+                      </td>
+                      <td style={{ padding: "8px 12px" }}>
+                        <span style={{
+                          display: "inline-block", padding: "2px 8px", borderRadius: "3px",
+                          background: REGIONS[t.region].accent + "20", color: REGIONS[t.region].accent,
+                          fontSize: "8px", fontWeight: 700, letterSpacing: "1px",
+                        }}>{REGIONS[t.region].name}</span>
+                      </td>
+                      <td style={{ padding: "8px 12px", color: oeColor(t.adjOE), fontWeight: 600 }}>{t.adjOE}</td>
+                      <td style={{ padding: "8px 12px", color: deColor(t.adjDE), fontWeight: 600 }}>{t.adjDE}</td>
+                      <td style={{ padding: "8px 12px", color: t.effMargin > 20 ? "#10B981" : t.effMargin > 10 ? "#F59E0B" : "#EF4444", fontWeight: 600 }}>+{t.effMargin.toFixed(1)}</td>
+                      <td style={{ padding: "8px 12px", color: "#9CA3AF" }}>#{t.netRank}</td>
+                      <td style={{ padding: "8px 12px", color: "#D1D5DB", fontSize: "11px" }}>
+                        {t.keyPlayer}{t.keyPlayerStat && <span style={{ color: "#6B7280" }}> — {t.keyPlayerStat}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ REGIONAL BREAKDOWN ═══ */}
+      {subView === "regional" && (
+        <div>
+          {/* Power ranking bar chart */}
+          <div style={{
+            background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)",
+            borderRadius: "10px", padding: "20px", marginBottom: "16px",
+          }}>
+            <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "2px", marginBottom: "16px", fontWeight: 700 }}>REGIONAL POWER RANKINGS</div>
+            {regionalStats.map((r, i) => {
+              const maxPR = regionalStats[0].powerRating;
+              const barW = (r.powerRating / maxPR) * 100;
+              return (
+                <div key={r.key} style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
+                  <div style={{ width: "80px", fontSize: "10px", color: r.accent, fontWeight: 700, letterSpacing: "1px" }}>{r.name}</div>
+                  <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: "4px", height: "24px", position: "relative", overflow: "hidden" }}>
+                    <div style={{
+                      width: `${barW}%`, height: "100%", borderRadius: "4px",
+                      background: `linear-gradient(90deg, ${r.accent}40, ${r.accent}80)`,
+                      transition: "width 0.6s ease",
+                    }} />
+                    <span style={{
+                      position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)",
+                      fontSize: "11px", fontWeight: 700, color: "#fff",
+                    }}>+{r.powerRating.toFixed(1)}</span>
+                  </div>
+                  <div style={{ width: "80px", textAlign: "right", fontSize: "9px", color: "#6B7280" }}>
+                    {r.upsetCount > 0 && <span style={{ color: "#EF4444" }}>⚡{r.upsetCount} upsets</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Region cards */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "12px" }}>
+            {regionalStats.map(r => (
+              <div key={r.key} style={{
+                background: "rgba(255,255,255,0.02)", border: `1px solid ${r.accent}25`,
+                borderRadius: "10px", padding: "20px",
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 800, color: r.accent, letterSpacing: "2px" }}>{r.name}</span>
+                  <span style={{
+                    fontSize: "9px", padding: "3px 8px", borderRadius: "3px",
+                    background: r.accent + "15", color: r.accent, fontWeight: 700,
+                  }}>CHAMPION: {r.e8Champion}</span>
+                </div>
+
+                {/* Stats grid */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px", marginBottom: "16px" }}>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontSize: "9px", color: "#6B7280", letterSpacing: "1px", marginBottom: "4px" }}>AVG OE</div>
+                    <div style={{ fontSize: "16px", fontWeight: 700, color: oeColor(r.avgOE) }}>{r.avgOE.toFixed(1)}</div>
+                  </div>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontSize: "9px", color: "#6B7280", letterSpacing: "1px", marginBottom: "4px" }}>AVG DE</div>
+                    <div style={{ fontSize: "16px", fontWeight: 700, color: deColor(r.avgDE) }}>{r.avgDE.toFixed(1)}</div>
+                  </div>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ fontSize: "9px", color: "#6B7280", letterSpacing: "1px", marginBottom: "4px" }}>AVG NET</div>
+                    <div style={{ fontSize: "16px", fontWeight: 700, color: "#9CA3AF" }}>{Math.round(r.avgNET)}</div>
+                  </div>
+                </div>
+
+                {/* Team dots — OE distribution */}
+                <div style={{ marginBottom: "8px" }}>
+                  <div style={{ fontSize: "8px", color: "#4B5563", letterSpacing: "1px", marginBottom: "6px" }}>OFFENSIVE EFFICIENCY DISTRIBUTION</div>
+                  <svg viewBox="0 0 300 24" style={{ width: "100%", height: "24px" }}>
+                    <line x1="0" y1="12" x2="300" y2="12" stroke="rgba(255,255,255,0.06)" />
+                    {r.teams.map(t => {
+                      const tx = ((t.adjOE - oeMin) / (oeMax - oeMin)) * 300;
+                      return (
+                        <circle key={t.name} cx={tx} cy={12} r={t.seed <= 4 ? 5 : 3.5}
+                          fill={r.accent + "B3"} stroke={t.ffTeam ? "#fff" : r.accent} strokeWidth={t.ffTeam ? 1.5 : 0.5}
+                        >
+                          <title>{t.name} ({t.adjOE})</title>
+                        </circle>
+                      );
+                    })}
+                  </svg>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "7px", color: "#4B5563" }}>
+                    <span>{oeMin}</span><span>{oeMax}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Cross-region comparison table */}
+          <div style={{
+            background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)",
+            borderRadius: "10px", padding: "20px", marginTop: "16px",
+          }}>
+            <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "2px", marginBottom: "12px", fontWeight: 700 }}>CROSS-REGION COMPARISON</div>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: font, fontSize: "11px" }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                  <th style={{ padding: "8px", textAlign: "left", fontSize: "9px", color: "#6B7280", letterSpacing: "1px" }}>METRIC</th>
+                  {regionalStats.map(r => (
+                    <th key={r.key} style={{ padding: "8px", textAlign: "center", fontSize: "9px", color: r.accent, letterSpacing: "1px" }}>{r.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { label: "Avg Adj OE", fn: r => r.avgOE.toFixed(1), colorFn: r => oeColor(r.avgOE) },
+                  { label: "Avg Adj DE", fn: r => r.avgDE.toFixed(1), colorFn: r => deColor(r.avgDE) },
+                  { label: "Power Rating", fn: r => "+" + r.powerRating.toFixed(1), colorFn: () => "#D1D5DB" },
+                  { label: "Avg NET Rank", fn: r => "#" + Math.round(r.avgNET), colorFn: () => "#9CA3AF" },
+                  { label: "Upset Picks", fn: r => r.upsetCount, colorFn: r => r.upsetCount > 0 ? "#EF4444" : "#6B7280" },
+                  { label: "E8 Champion", fn: r => r.e8Champion, colorFn: r => r.accent },
+                ].map(row => (
+                  <tr key={row.label} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td style={{ padding: "8px", color: "#6B7280", fontSize: "10px" }}>{row.label}</td>
+                    {regionalStats.map(r => (
+                      <td key={r.key} style={{ padding: "8px", textAlign: "center", color: row.colorFn(r), fontWeight: 600 }}>{row.fn(r)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
 // MAIN APPLICATION
 // ═══════════════════════════════════════════════════════════════
 function MarchMadnessApp() {
@@ -763,6 +1264,7 @@ function MarchMadnessApp() {
             { id: "results", label: "RESULTS INPUT" },
             { id: "finalfour", label: "FINAL FOUR" },
             { id: "bracketviz", label: "BRACKET VIZ" },
+            { id: "analytics", label: "ANALYTICS" },
           ].map(tab => (
             <button key={tab.id} onClick={() => setActiveView(tab.id)} style={{
               padding: "8px 20px", fontSize: "11px", letterSpacing: "2px", fontWeight: 700,
@@ -1014,6 +1516,11 @@ function MarchMadnessApp() {
         {/* ═══════════ BRACKET VIZ VIEW ═══════════ */}
         {activeView === "bracketviz" && (
           <BracketVizView setShowDetail={setShowDetail} />
+        )}
+
+        {/* ═══════════ ANALYTICS VIEW ═══════════ */}
+        {activeView === "analytics" && (
+          <AnalyticsView setShowDetail={setShowDetail} />
         )}
 
         {/* ─── BRACKET BREAKERS ─── */}
