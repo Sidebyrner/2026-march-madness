@@ -301,6 +301,345 @@ function SaveIndicator({ lastSaved }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// BRACKET VISUALIZATION COMPONENTS
+// ═══════════════════════════════════════════════════════════════
+
+function BracketTeamSlot({ seed, team, isWinner, isUpset, accent, onClick }) {
+  const font = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
+  return (
+    <div onClick={onClick} style={{
+      display: "flex", alignItems: "center", gap: "5px",
+      height: "32px", padding: "0 8px",
+      borderRadius: "4px",
+      background: isWinner ? (isUpset ? "rgba(239,68,68,0.08)" : `${accent}12`) : "rgba(255,255,255,0.01)",
+      border: `1px solid ${isWinner ? (isUpset ? "rgba(239,68,68,0.35)" : `${accent}45`) : "rgba(255,255,255,0.05)"}`,
+      color: isWinner ? "#fff" : "#374151",
+      cursor: onClick ? "pointer" : "default",
+      fontFamily: font, fontSize: "11px", fontWeight: isWinner ? 700 : 400,
+      transition: "all 0.15s", overflow: "hidden",
+    }}>
+      {seed != null && (
+        <span style={{ fontSize: "9px", color: isWinner ? accent : "#4B5563", minWidth: "14px", fontWeight: 700, flexShrink: 0 }}>{seed}</span>
+      )}
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+        {isUpset && isWinner && <span style={{ color: "#EF4444", marginRight: "3px" }}>⚡</span>}
+        {team}
+      </span>
+    </div>
+  );
+}
+
+function buildBracketData(regionKey) {
+  const region = REGIONS[regionKey];
+  const preds = PREDICTIONS[regionKey];
+  const r64 = region.matchups.map((m, i) => ({
+    team1: m.team1, seed1: m.seed1,
+    team2: m.team2, seed2: m.seed2,
+    winner: preds.r64[i].winner,
+    prediction: preds.r64[i],
+    isUpset: preds.r64[i].upset,
+  }));
+  const r32 = preds.r32.map((pred, i) => ({
+    team1: preds.r64[i * 2].winner,
+    team2: preds.r64[i * 2 + 1].winner,
+    winner: pred.winner,
+    prediction: pred,
+    isUpset: pred.upset,
+  }));
+  const s16 = preds.s16.map((pred, i) => ({
+    team1: preds.r32[i * 2].winner,
+    team2: preds.r32[i * 2 + 1].winner,
+    winner: pred.winner,
+    prediction: pred,
+    isUpset: pred.upset,
+  }));
+  const e8 = preds.e8.map((pred) => ({
+    team1: preds.s16[0].winner,
+    team2: preds.s16[1].winner,
+    winner: pred.winner,
+    prediction: pred,
+    isUpset: pred.upset,
+  }));
+  return { r64, r32, s16, e8 };
+}
+
+function RegionBracket({ regionKey, onGameClick }) {
+  const region = REGIONS[regionKey];
+  const accent = region.accent;
+  const data = buildBracketData(regionKey);
+  const font = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
+
+  // Fixed heights for pixel-perfect alignment
+  // slot=32px, inner-gap=4px, game=68px, between-gap=8px, total=600px
+  const SLOT = 32, INNER_GAP = 4, GAME = 68, BETWEEN = 8;
+  const TOTAL = 600;
+  const r32H = 2 * GAME + BETWEEN;  // 144px
+  const s16H = 2 * r32H + BETWEEN;  // 296px
+
+  const colStyle = { display: "flex", flexDirection: "column", height: `${TOTAL}px`, flexShrink: 0 };
+  const roundLabelStyle = {
+    fontSize: "9px", letterSpacing: "2px", color: "#4B5563", fontWeight: 700,
+    fontFamily: font, padding: "0 0 8px", textTransform: "uppercase",
+  };
+
+  function GameItem({ game, itemH, connectorTop, connectorBot, isFirst }) {
+    return (
+      <div style={{
+        height: `${itemH}px`, flexShrink: 0,
+        display: "flex", flexDirection: "column", justifyContent: "center",
+        position: "relative", paddingLeft: connectorTop != null ? "16px" : "0",
+      }}>
+        {connectorTop != null && (
+          <div style={{
+            position: "absolute", left: 0,
+            top: `${connectorTop}%`, bottom: `${connectorBot}%`,
+            width: "12px",
+            borderLeft: `1px solid ${accent}35`,
+            borderTop: `1px solid ${accent}35`,
+            borderBottom: `1px solid ${accent}35`,
+          }} />
+        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: `${INNER_GAP}px` }}>
+          <BracketTeamSlot
+            seed={game.seed1 != null ? game.seed1 : undefined}
+            team={game.team1}
+            isWinner={game.winner === game.team1}
+            isUpset={game.isUpset}
+            accent={accent}
+            onClick={() => onGameClick(game.prediction)}
+          />
+          <BracketTeamSlot
+            seed={game.seed2 != null ? game.seed2 : undefined}
+            team={game.team2}
+            isWinner={game.winner === game.team2}
+            isUpset={game.isUpset}
+            accent={accent}
+            onClick={() => onGameClick(game.prediction)}
+          />
+        </div>
+        {/* Right connector line */}
+        <div style={{
+          position: "absolute", right: 0, top: "50%", width: "16px",
+          height: "1px", background: `${accent}35`,
+        }} />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {/* Round labels header */}
+      <div style={{ display: "flex", gap: "0", marginBottom: "8px", paddingLeft: "0" }}>
+        {[
+          { label: "ROUND OF 64", w: 216 },
+          { label: "ROUND OF 32", w: 216 },
+          { label: "SWEET 16", w: 216 },
+          { label: "ELITE EIGHT", w: 200 },
+        ].map(({ label, w }) => (
+          <div key={label} style={{ ...roundLabelStyle, width: `${w}px`, flexShrink: 0 }}>{label}</div>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "flex-start" }}>
+        {/* R64 Column */}
+        <div style={{ ...colStyle, width: "200px", gap: `${BETWEEN}px` }}>
+          {data.r64.map((game, i) => (
+            <div key={i} style={{
+              height: `${GAME}px`, flexShrink: 0,
+              display: "flex", flexDirection: "column", justifyContent: "center",
+              position: "relative",
+            }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: `${INNER_GAP}px` }}>
+                <BracketTeamSlot seed={game.seed1} team={game.team1} isWinner={game.winner === game.team1} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+                <BracketTeamSlot seed={game.seed2} team={game.team2} isWinner={game.winner === game.team2} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+              </div>
+              <div style={{ position: "absolute", right: 0, top: "50%", width: "16px", height: "1px", background: `${accent}35` }} />
+            </div>
+          ))}
+        </div>
+
+        {/* R32 Column */}
+        <div style={{ ...colStyle, width: "200px" }}>
+          {data.r32.map((game, i) => (
+            <div key={i} style={{
+              height: `${r32H}px`, flexShrink: 0,
+              display: "flex", flexDirection: "column", justifyContent: "center",
+              position: "relative", paddingLeft: "16px",
+            }}>
+              <div style={{
+                position: "absolute", left: 0,
+                top: "23.6%", bottom: "23.6%",
+                width: "12px",
+                borderLeft: `1px solid ${accent}35`,
+                borderTop: `1px solid ${accent}35`,
+                borderBottom: `1px solid ${accent}35`,
+              }} />
+              <div style={{ display: "flex", flexDirection: "column", gap: `${INNER_GAP}px` }}>
+                <BracketTeamSlot team={game.team1} isWinner={game.winner === game.team1} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+                <BracketTeamSlot team={game.team2} isWinner={game.winner === game.team2} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+              </div>
+              <div style={{ position: "absolute", right: 0, top: "50%", width: "16px", height: "1px", background: `${accent}35` }} />
+            </div>
+          ))}
+        </div>
+
+        {/* S16 Column */}
+        <div style={{ ...colStyle, width: "200px" }}>
+          {data.s16.map((game, i) => (
+            <div key={i} style={{
+              height: `${s16H}px`, flexShrink: 0,
+              display: "flex", flexDirection: "column", justifyContent: "center",
+              position: "relative", paddingLeft: "16px",
+            }}>
+              <div style={{
+                position: "absolute", left: 0,
+                top: "24.3%", bottom: "24.3%",
+                width: "12px",
+                borderLeft: `1px solid ${accent}35`,
+                borderTop: `1px solid ${accent}35`,
+                borderBottom: `1px solid ${accent}35`,
+              }} />
+              <div style={{ display: "flex", flexDirection: "column", gap: `${INNER_GAP}px` }}>
+                <BracketTeamSlot team={game.team1} isWinner={game.winner === game.team1} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+                <BracketTeamSlot team={game.team2} isWinner={game.winner === game.team2} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+              </div>
+              <div style={{ position: "absolute", right: 0, top: "50%", width: "16px", height: "1px", background: `${accent}35` }} />
+            </div>
+          ))}
+        </div>
+
+        {/* E8 Column */}
+        <div style={{ ...colStyle, width: "184px" }}>
+          {data.e8.map((game, i) => (
+            <div key={i} style={{
+              height: `${TOTAL}px`, flexShrink: 0,
+              display: "flex", flexDirection: "column", justifyContent: "center",
+              position: "relative", paddingLeft: "16px",
+            }}>
+              <div style={{
+                position: "absolute", left: 0,
+                top: "24.7%", bottom: "24.7%",
+                width: "12px",
+                borderLeft: `1px solid ${accent}35`,
+                borderTop: `1px solid ${accent}35`,
+                borderBottom: `1px solid ${accent}35`,
+              }} />
+              <div style={{ textAlign: "center", marginBottom: "6px", fontSize: "9px", color: accent, letterSpacing: "2px", fontFamily: font }}>ELITE EIGHT</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: `${INNER_GAP}px` }}>
+                <BracketTeamSlot team={game.team1} isWinner={game.winner === game.team1} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+                <BracketTeamSlot team={game.team2} isWinner={game.winner === game.team2} isUpset={game.isUpset} accent={accent} onClick={() => onGameClick(game.prediction)} />
+              </div>
+              <div style={{ marginTop: "8px", textAlign: "center" }}>
+                <div style={{ fontSize: "10px", color: game.isUpset ? "#EF4444" : "#10B981", fontWeight: 700, fontFamily: font }}>
+                  {game.isUpset ? "⚡ " : "→ "}{game.winner}
+                </div>
+                <div style={{ fontSize: "9px", color: "#4B5563", marginTop: "2px", fontFamily: font }}>{game.prediction.confidence}% confidence</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BracketVizView({ setShowDetail }) {
+  const [vizRegion, setVizRegion] = useState("east");
+  const font = "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace";
+
+  const e8Winners = {
+    east: PREDICTIONS.east.e8[0].winner,
+    west: PREDICTIONS.west.e8[0].winner,
+    south: PREDICTIONS.south.e8[0].winner,
+    midwest: PREDICTIONS.midwest.e8[0].winner,
+  };
+
+  return (
+    <div>
+      {/* Region selector */}
+      <div style={{ display: "flex", gap: "6px", marginBottom: "20px", flexWrap: "wrap" }}>
+        {Object.entries(REGIONS).map(([key, region]) => (
+          <button key={key} onClick={() => setVizRegion(key)} style={{
+            padding: "8px 20px", fontSize: "11px", letterSpacing: "2px", fontWeight: 700,
+            fontFamily: font,
+            border: `1px solid ${vizRegion === key ? region.accent : "rgba(255,255,255,0.06)"}`,
+            borderRadius: "6px",
+            background: vizRegion === key ? `${region.accent}15` : "transparent",
+            color: vizRegion === key ? region.accent : "#6B7280",
+            cursor: "pointer", transition: "all 0.2s",
+          }}>{region.name}</button>
+        ))}
+      </div>
+
+      {/* Region bracket */}
+      <div style={{ overflowX: "auto", paddingBottom: "12px" }}>
+        <RegionBracket regionKey={vizRegion} onGameClick={(pred) => setShowDetail(pred)} />
+      </div>
+
+      {/* Final Four section */}
+      <div style={{ marginTop: "32px", padding: "20px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "10px" }}>
+        <div style={{ textAlign: "center", fontSize: "10px", letterSpacing: "3px", color: "#6B7280", marginBottom: "16px", fontFamily: font }}>
+          FINAL FOUR — LUCAS OIL STADIUM, INDIANAPOLIS
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: "12px", alignItems: "center", maxWidth: "700px", margin: "0 auto" }}>
+          {/* Semi 1 */}
+          <div onClick={() => setShowDetail(FINAL_FOUR.semi1)} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", padding: "12px", cursor: "pointer", transition: "all 0.2s" }}>
+            <div style={{ fontSize: "9px", color: "#4B5563", letterSpacing: "1px", fontFamily: font, marginBottom: "8px" }}>SEMIFINAL 1 — APR 4</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <BracketTeamSlot team={FINAL_FOUR.semi1.team1} isWinner={FINAL_FOUR.semi1.winner === FINAL_FOUR.semi1.team1} isUpset={false} accent={REGIONS.east.accent} />
+              <BracketTeamSlot team={FINAL_FOUR.semi1.team2} isWinner={FINAL_FOUR.semi1.winner === FINAL_FOUR.semi1.team2} isUpset={false} accent={REGIONS.west.accent} />
+            </div>
+            <div style={{ marginTop: "6px", fontSize: "10px", color: "#10B981", fontWeight: 700, fontFamily: font }}>→ {FINAL_FOUR.semi1.winner} ({FINAL_FOUR.semi1.confidence}%)</div>
+          </div>
+
+          {/* Championship */}
+          <div onClick={() => setShowDetail(FINAL_FOUR.championship)} style={{
+            background: "linear-gradient(135deg, rgba(234,179,8,0.06), rgba(239,68,68,0.04))",
+            border: "1px solid rgba(234,179,8,0.25)", borderRadius: "10px", padding: "16px",
+            cursor: "pointer", transition: "all 0.2s", minWidth: "180px",
+          }}>
+            <div style={{ fontSize: "9px", letterSpacing: "2px", color: "#EAB308", fontFamily: font, textAlign: "center", marginBottom: "10px" }}>🏆 CHAMPIONSHIP — APR 6</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginBottom: "8px" }}>
+              <BracketTeamSlot team={FINAL_FOUR.championship.team1} isWinner={FINAL_FOUR.championship.winner === FINAL_FOUR.championship.team1} isUpset={false} accent="#EAB308" />
+              <BracketTeamSlot team={FINAL_FOUR.championship.team2} isWinner={FINAL_FOUR.championship.winner === FINAL_FOUR.championship.team2} isUpset={false} accent="#EAB308" />
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: "9px", color: "#EAB308", letterSpacing: "2px", fontFamily: font }}>PREDICTED CHAMPION</div>
+              <div style={{ fontSize: "18px", fontWeight: 900, color: "#fff", letterSpacing: "-0.5px" }}>{FINAL_FOUR.championship.winner}</div>
+              <div style={{ fontSize: "9px", color: "#6B7280", fontFamily: font }}>{FINAL_FOUR.championship.confidence}% confidence</div>
+            </div>
+          </div>
+
+          {/* Semi 2 */}
+          <div onClick={() => setShowDetail(FINAL_FOUR.semi2)} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", padding: "12px", cursor: "pointer", transition: "all 0.2s" }}>
+            <div style={{ fontSize: "9px", color: "#4B5563", letterSpacing: "1px", fontFamily: font, marginBottom: "8px" }}>SEMIFINAL 2 — APR 4</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <BracketTeamSlot team={FINAL_FOUR.semi2.team1} isWinner={FINAL_FOUR.semi2.winner === FINAL_FOUR.semi2.team1} isUpset={false} accent={REGIONS.south.accent} />
+              <BracketTeamSlot team={FINAL_FOUR.semi2.team2} isWinner={FINAL_FOUR.semi2.winner === FINAL_FOUR.semi2.team2} isUpset={false} accent={REGIONS.midwest.accent} />
+            </div>
+            <div style={{ marginTop: "6px", fontSize: "10px", color: "#10B981", fontWeight: 700, fontFamily: font }}>→ {FINAL_FOUR.semi2.winner} ({FINAL_FOUR.semi2.confidence}%)</div>
+          </div>
+        </div>
+
+        {/* E8 winners summary */}
+        <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "16px", flexWrap: "wrap" }}>
+          {Object.entries(e8Winners).map(([regionKey, winner]) => (
+            <div key={regionKey} style={{
+              padding: "4px 12px", borderRadius: "4px",
+              background: `${REGIONS[regionKey].accent}12`,
+              border: `1px solid ${REGIONS[regionKey].accent}30`,
+              fontSize: "10px", fontFamily: font, color: REGIONS[regionKey].accent,
+            }}>
+              <span style={{ opacity: 0.6 }}>{REGIONS[regionKey].name}: </span>{winner}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
 // MAIN APPLICATION
 // ═══════════════════════════════════════════════════════════════
 function MarchMadnessApp() {
@@ -423,6 +762,7 @@ function MarchMadnessApp() {
             { id: "predictions", label: "PREDICTIONS" },
             { id: "results", label: "RESULTS INPUT" },
             { id: "finalfour", label: "FINAL FOUR" },
+            { id: "bracketviz", label: "BRACKET VIZ" },
           ].map(tab => (
             <button key={tab.id} onClick={() => setActiveView(tab.id)} style={{
               padding: "8px 20px", fontSize: "11px", letterSpacing: "2px", fontWeight: 700,
@@ -669,6 +1009,11 @@ function MarchMadnessApp() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* ═══════════ BRACKET VIZ VIEW ═══════════ */}
+        {activeView === "bracketviz" && (
+          <BracketVizView setShowDetail={setShowDetail} />
         )}
 
         {/* ─── BRACKET BREAKERS ─── */}
